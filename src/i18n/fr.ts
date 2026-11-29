@@ -91,6 +91,9 @@ const fr = {
     aiUnavailable: "Ton partenaire ne répond pas pour l'instant. Réessaie dans un instant.",
     refused: "Ton partenaire préfère changer de sujet. Essaie une autre question.",
     sessionFinished: "Cette conversation est déjà terminée.",
+    transcriptionFailed: "Je n'ai pas compris ce que tu as dit. Réessaie, ou écris ta réponse.",
+    noSpeech: "Je n'ai rien entendu. Réessaie en parlant un peu plus près du micro.",
+    micPermissionDenied: "L'accès au micro est refusé. Autorise-le dans les réglages de ton appareil, ou écris ta réponse.",
     generic: "Une erreur est survenue. Réessaie dans un instant.",
   },
 

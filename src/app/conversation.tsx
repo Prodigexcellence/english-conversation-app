@@ -21,7 +21,9 @@ import { BackButton, Body, Button, Card, Screen, Title } from "@/components/ui";
 import { useT } from "@/i18n";
 import { conversationErrorMessage, type Correction, type LevelEstimate, type Mode, sendTurn } from "@/lib/conversationApi";
 import { speak, stopSpeaking } from "@/lib/speech";
+import { transcribe } from "@/lib/transcribeApi";
 import { useKeyboardVisible } from "@/lib/useKeyboardVisible";
+import { useRecorder } from "@/lib/useRecorder";
 import { partners } from "@/data/partners";
 import { useProfile } from "@/state/profile";
 import { type Colors, fonts, useColors } from "@/theme";
@@ -57,10 +59,13 @@ export default function ConversationScreen() {
   const [sessionId, setSessionId] = useState<string | undefined>();
   const [result, setResult] = useState<LevelEstimate | null>(null);
   const [finishing, setFinishing] = useState(false);
+  const [recording, setRecording] = useState(false);
 
   const phaseRef = useRef<PartnerState>("thinking");
   const nextId = useRef(1);
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const pressStart = useRef(0);
+  const recorder = useRecorder();
 
   const setPhase = (p: PartnerState) => {
     phaseRef.current = p;
@@ -108,6 +113,47 @@ export default function ConversationScreen() {
     setDraft("");
     push({ role: "user", text });
     void run(text);
+  };
+
+  const onMicIn = async () => {
+    if (busy || recording) return;
+    setError("");
+    pressStart.current = Date.now();
+    const started = await recorder.start();
+    if (!started) {
+      setError(t.aiErrors.micPermissionDenied);
+      return;
+    }
+    setRecording(true);
+    setPhase("listening");
+  };
+
+  const onMicOut = async () => {
+    if (!recording) return;
+    setRecording(false);
+    // Trop bref pour être une vraie réponse : on jette l'enregistrement sans l'envoyer,
+    // comme dans la maquette d'origine.
+    if (Date.now() - pressStart.current < 350) {
+      await recorder.stop();
+      setPhase("idle");
+      setError(t.conversation.hintTooShort);
+      return;
+    }
+    setPhase("thinking");
+    const uri = await recorder.stop();
+    if (!uri) {
+      setPhase("idle");
+      setError(t.aiErrors.transcriptionFailed);
+      return;
+    }
+    try {
+      const text = await transcribe(uri);
+      push({ role: "user", text });
+      await run(text);
+    } catch (e) {
+      setError(conversationErrorMessage(e, t));
+      setPhase("idle");
+    }
   };
 
   // Un retour accidentel (la flèche en haut à gauche) ne doit jamais faire perdre une
@@ -232,21 +278,33 @@ export default function ConversationScreen() {
               placeholderTextColor={colors.textMuted}
               style={s.input}
               returnKeyType="send"
-              editable={!busy}
+              editable={!busy && !recording}
               accessibilityLabel={t.conversation.writeLabel}
             />
-            <Pressable
-              onPress={onSend}
-              disabled={busy || !draft.trim()}
-              style={({ pressed }) => [s.roundButton, s.sendButton, (pressed || busy || !draft.trim()) && s.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel={t.conversation.send}
-            >
-              <SymbolView name={{ ios: "arrow.up", android: "arrow_upward", web: "arrow_upward" }} size={22} tintColor={colors.onPrimary} />
-            </Pressable>
+            {draft.trim() ? (
+              <Pressable
+                onPress={onSend}
+                disabled={busy}
+                style={({ pressed }) => [s.roundButton, s.sendButton, (pressed || busy) && s.pressed]}
+                accessibilityRole="button"
+                accessibilityLabel={t.conversation.send}
+              >
+                <SymbolView name={{ ios: "arrow.up", android: "arrow_upward", web: "arrow_upward" }} size={22} tintColor={colors.onPrimary} />
+              </Pressable>
+            ) : (
+              <Pressable
+                onPressIn={onMicIn}
+                onPressOut={onMicOut}
+                disabled={busy}
+                style={[s.roundButton, s.micButton, recording && s.micActive, busy && s.pressed]}
+                accessibilityRole="button"
+                accessibilityLabel={t.conversation.holdToSpeak}
+              >
+                <SymbolView name={{ ios: "mic.fill", android: "mic", web: "mic" }} size={26} tintColor={colors.onPrimary} />
+              </Pressable>
+            )}
           </View>
-          {/* Le micro revient à l'étape 4b : enregistrement + transcription OpenAI. */}
-          <Text style={s.hint}>{error}</Text>
+          <Text style={s.hint}>{error || (busy || recording ? "" : t.conversation.hintDefault)}</Text>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -307,6 +365,8 @@ function makeStyles(c: Colors) {
     },
     roundButton: { alignItems: "center", justifyContent: "center", backgroundColor: c.primary },
     sendButton: { width: 48, height: 48, borderRadius: 24 },
+    micButton: { width: 56, height: 56, borderRadius: 28 },
+    micActive: { transform: [{ scale: 1.12 }] },
     hint: { fontFamily: fonts.regular, fontSize: 13, color: c.danger, textAlign: "center", paddingTop: 6, paddingBottom: 4, minHeight: 20 },
   });
 }

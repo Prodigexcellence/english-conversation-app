@@ -79,6 +79,9 @@ const en: Translations = {
     aiUnavailable: "Your partner isn't answering right now. Try again in a moment.",
     refused: "Your partner would rather change the subject. Try another question.",
     sessionFinished: "This conversation is already over.",
+    transcriptionFailed: "I couldn't make out what you said. Try again, or write your answer.",
+    noSpeech: "I didn't hear anything. Try speaking a bit closer to the microphone.",
+    micPermissionDenied: "Microphone access is denied. Allow it in your device settings, or write your answer.",
     generic: "Something went wrong. Try again in a moment.",
   },
 

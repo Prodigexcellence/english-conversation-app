@@ -35,8 +35,9 @@ export async function sendTurn(input: { mode: Mode; sessionId?: string; text?: s
 
 // `functions.invoke` ne jette pas le corps JSON de l'erreur : il faut aller le lire
 // sur la réponse HTTP qu'il a gardée. Sans réponse HTTP (réseau coupé), on retombe
-// sur un code générique plutôt que de planter.
-async function errorCode(error: { context?: Response }): Promise<string> {
+// sur un code générique plutôt que de planter. Exportée : `transcribeApi.ts` (étape 4b)
+// appelle une autre fonction serveur, mais ses erreurs se lisent de la même façon.
+export async function errorCode(error: { context?: Response }): Promise<string> {
   try {
     const body = await error.context?.clone().json();
     if (typeof body?.error === "string") return body.error;
@@ -55,8 +56,12 @@ const CODES: Record<string, keyof Translations["aiErrors"]> = {
   ai_unreadable: "aiUnavailable",
   refused: "refused",
   session_finished: "sessionFinished",
+  transcription_failed: "transcriptionFailed",
+  no_speech: "noSpeech",
 };
 
+// Partagé avec `transcribeApi.ts` : les deux fonctions serveur renvoient des codes
+// pris dans le même petit ensemble (voir `aiErrors` dans `src/i18n`).
 export function conversationErrorMessage(error: unknown, t: Translations): string {
   const code = error instanceof ConversationError ? error.code : "generic";
   const key = CODES[code];
