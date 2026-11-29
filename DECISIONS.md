@@ -114,16 +114,17 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
 
 ## 2. Questions en attente
 
-- [ ] Compte Claude créé (platform.claude.com) + téléphone vérifié. **Regarder s'il y a du
-      crédit gratuit offert** (des sources tierces parlent de ~5 $, expirant 14 jours après
-      l'avoir réclamé ; la page officielle dit seulement « une petite quantité »). Sinon,
-      acheter 5 $ et fixer une limite de dépense. Puis ranger la clé dans les secrets
-      Supabase sous `ANTHROPIC_API_KEY`.
+- [x] ~~Compte Claude + clé~~ — fait, `ANTHROPIC_API_KEY` posée (5 $ de crédit).
 - [x] ~~Confirmation d'e-mail désactivée dans Supabase~~ — **vérifié le 24 nov. 2026** :
       une inscription renvoie directement une session, donc aucun code n'est demandé.
-- [ ] Compte OpenAI à l'usage, **seulement à l'étape 4b**, pour la transcription (~5 $ de
-      crédit suffisent), clé rangée sous `OPENAI_API_KEY`.
+- [x] ~~Compte OpenAI à l'usage~~ — fait, `OPENAI_API_KEY` posée avec la permission
+      **restreinte** à l'audio (« Voices » dans son écran de permissions ; tout le reste
+      décoché). Si une requête manquait un jour une permission, le message d'OpenAI le dit
+      explicitement : ça se corrige en modifiant la clé existante, pas en la refaisant.
 - [ ] Nom de domaine (pour les e-mails, avant la sortie).
+- [ ] *Plus tard, pour un vrai build EAS (pas Expo Go)* : personnaliser le message de
+      permission micro iOS dans `app.json` (plugin `expo-audio`, `microphonePermission`),
+      et le traduire — pour l'instant c'est le message générique d'Expo Go qui s'affiche.
 
 **Repli si l'on ne veut rien dépenser du tout** : Google Gemini a un niveau gratuit
 permanent (limites de débit, pas de carte bancaire). Deux réserves : les données du niveau
@@ -221,7 +222,7 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
 | 3 | Comptes, base Supabase (4 tables + RLS), profil qui survit au redémarrage | **terminée** (21 nov. 2026) |
 | 3b | Interface traduisible (i18n) : 266 textes extraits, français + anglais, `native_language` lue et écrite, choix de la langue dans les Réglages | **terminée** (24 nov. 2026) |
 | 4a | Vrai test de niveau avec Claude : réponses écrites, partenaire qui parle à voix haute (iPad) | **terminée, testée et validée sur l'iPad** (27 nov. 2026) |
-| 4b | Micro : réponses à l'oral (le même écran, pour le test comme pour la pratique), transcription OpenAI | à faire — demande un compte OpenAI |
+| 4b | Micro : réponses à l'oral (le même écran, pour le test comme pour la pratique), transcription OpenAI (`gpt-4o-mini-transcribe`) | **codée et publiée** (29 nov. 2026) — **reste à tester sur l'iPad** (la tuyauterie serveur est vérifiée ; la reconnaissance de la vraie parole ne pouvait pas l'être ici, faute d'un outil de synthèse vocale dans l'environnement de travail) |
 | 5+ | Conversation quotidienne, bilans, abonnement | à définir |
 
 ### Critères de validation de l'étape 3 (tous vérifiés)
@@ -258,3 +259,7 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
   encore voir la pièce qu'on allège).
 - **Une mise à jour EAS exige de fermer complètement l'app et de la rouvrir deux fois** —
   recroisé plusieurs fois, y compris là où un vrai bug semblait pourtant certain.
+- **Vérifier la vraie forme d'une API installée dans ses fichiers de types, pas de
+  mémoire** (`expo-audio`, étape 4b) : les noms exacts (`recorder.uri`,
+  `requestRecordingPermissionsAsync`…) se lisent en une recherche dans `node_modules`,
+  conformément à la consigne du projet sur Expo. Plus rapide et plus sûr que deviner.

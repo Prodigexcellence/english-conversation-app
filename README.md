@@ -9,10 +9,11 @@ https://claude.ai/artifact/9xJQNBdQTj44qMyuFnav5Y
 Les décisions prises, les questions en attente et la feuille de route sont dans
 [`DECISIONS.md`](DECISIONS.md) — **à lire en premier au début de chaque séance.**
 
-**État actuel : étape 4a codée et publiée, pas encore testée** (27 novembre 2026). Le test de
-niveau parle pour de vrai à Claude (`supabase/functions/conversation`), à l'écrit, et Leo /
-Marcus répondent avec les voix de l'iPad (`expo-speech`). Reste à poser une clé Claude dans
-les secrets Supabase pour pouvoir tester. Prochaine étape : 4b, le micro.
+**État actuel : étape 4b codée et publiée, pas encore testée** (29 novembre 2026). Le test de
+niveau et la pratique de tous les jours fonctionnent à l'oral comme à l'écrit : un micro
+enregistre, `supabase/functions/transcribe` transcrit via OpenAI, puis le texte part vers
+Claude (`supabase/functions/conversation`), comme à l'étape 4a. Leo / Marcus répondent avec
+les voix de l'iPad (`expo-speech`). Reste à tester sur l'iPad.
 Les sources du logo sont dans `design/logo/`.
 
 L'ancien squelette de septembre 2026 reste disponible sur la branche
