@@ -8,9 +8,6 @@ import { type Translations, useT } from "@/i18n";
 import { useProfile } from "@/state/profile";
 import { fonts, useColors } from "@/theme";
 
-// Les sujets et les mots d'exemple vivent dans `src/i18n` : ils seront remplacés par
-// le vrai bilan produit par l'IA (étape 7).
-
 function formatDuration(sec: number, t: Translations) {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
@@ -25,6 +22,8 @@ export default function SummaryScreen() {
   const { lastSession, profile } = useProfile();
   const partner = partners.find((p) => p.id === profile.partnerId) ?? partners[0];
   const corrections = lastSession?.corrections ?? [];
+  const topics = lastSession?.topics ?? [];
+  const words = lastSession?.words ?? [];
 
   return (
     <Screen
@@ -54,13 +53,17 @@ export default function SummaryScreen() {
       </View>
 
       <Label>{t.summary.topics}</Label>
-      <View style={styles.tags}>
-        {t.summary.demoTopics.map((topic) => (
-          <Text key={topic} style={[styles.tag, { backgroundColor: c.aiBubble, color: c.text }]}>
-            {topic}
-          </Text>
-        ))}
-      </View>
+      {topics.length === 0 ? (
+        <Body muted>{t.summary.noTopics}</Body>
+      ) : (
+        <View style={styles.tags}>
+          {topics.map((topic) => (
+            <Text key={topic} style={[styles.tag, { backgroundColor: c.aiBubble, color: c.text }]}>
+              {topic}
+            </Text>
+          ))}
+        </View>
+      )}
 
       <Label>{t.summary.corrections}</Label>
       <Card>
@@ -86,14 +89,17 @@ export default function SummaryScreen() {
 
       <Label>{t.summary.newWords}</Label>
       <Card>
-        {t.summary.demoWords.map((w) => (
-          <View key={w.en} style={styles.word}>
-            <Text style={[styles.wordEn, { color: c.text }]}>{w.en}</Text>
-            <Text style={[styles.wordFr, { color: c.textMuted }]}>{w.translation}</Text>
-          </View>
-        ))}
+        {words.length === 0 ? (
+          <Body muted>{t.summary.noWords}</Body>
+        ) : (
+          words.map((w) => (
+            <View key={w.en} style={styles.word}>
+              <Text style={[styles.wordEn, { color: c.text }]}>{w.en}</Text>
+              <Text style={[styles.wordFr, { color: c.textMuted }]}>{w.translation}</Text>
+            </View>
+          ))
+        )}
       </Card>
-      <Body muted>{t.summary.mock}</Body>
     </Screen>
   );
 }

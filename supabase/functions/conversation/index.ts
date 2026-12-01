@@ -12,12 +12,20 @@
 import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 
-import { buildSystemPrompt, buildTurnNote, KICKOFF, type Mode, type PartnerId } from "./prompt.ts";
+import { buildSummaryPrompt, buildSystemPrompt, buildTurnNote, KICKOFF, type Mode, type PartnerId } from "./prompt.ts";
 
 // Sonnet 5.5 pour le test de niveau : il n'a lieu qu'une fois par utilisateur et doit
-// être juste. Les conversations de tous les jours passeront à Haiku après comparaison
-// sur de vraies conversations (DECISIONS.md, section coûts).
-const MODEL = "claude-sonnet-5-5";
+// être juste. Haiku 5.5 pour la pratique de tous les jours : vingt fois moins cher,
+// jugé suffisant pour une conversation courante (DECISIONS.md, section coûts).
+const MODEL_BY_MODE: Record<Mode, string> = {
+  level_test: "claude-sonnet-5-5",
+  conversation: "claude-haiku-5-5",
+};
+
+// Le bilan de fin de séance n'est qu'un résumé de ce qui s'est déjà dit : une tâche
+// d'extraction, pas de jugement. Haiku suffit très largement, et ce n'est qu'un seul
+// appel par séance, jamais répété à chaque tour.
+const SUMMARY_MODEL = "claude-haiku-5-5";
 
 // Effort « low » : une réplique de conversation n'a pas besoin d'une longue réflexion.
 // Moins cher ET plus rapide, ce qui compte beaucoup pour une conversation.
@@ -89,6 +97,44 @@ type Reply = {
   finished: boolean;
 };
 
+// Claude répond avec les sujets abordés et des mots à retenir, dans la langue
+// maternelle de l'apprenant — un seul appel à la fin de la séance (voir buildSummaryPrompt).
+const SUMMARY_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["topics", "words"],
+  properties: {
+    topics: {
+      type: "array",
+      items: { type: "string" },
+      description: "Up to 5 short topic labels in the learner's native language. Empty if too short to tell.",
+    },
+    words: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["en", "translation"],
+        properties: {
+          en: { type: "string", description: "The English word or phrase, as it would normally be written." },
+          translation: { type: "string", description: "Short translation or explanation in the learner's native language." },
+        },
+      },
+    },
+  },
+} as const;
+
+type SummaryWord = { en: string; translation: string };
+
+function isStringArray(v: unknown): v is string[] {
+  return Array.isArray(v) && v.every((x) => typeof x === "string");
+}
+
+function isSummaryWord(v: unknown): v is SummaryWord {
+  const w = v as Record<string, unknown> | null;
+  return Boolean(w) && typeof w?.en === "string" && typeof w?.translation === "string";
+}
+
 function fail(status: number, code: string, extra: Record<string, unknown> = {}) {
   return new Response(JSON.stringify({ error: code, ...extra }), { status, headers: JSON_HEADERS });
 }
@@ -130,11 +176,72 @@ Deno.serve(async (req) => {
   const userId = auth?.user?.id;
   if (authError || !userId) return fail(401, "unauthorized");
 
-  let body: { sessionId?: string; text?: string; mode?: Mode };
+  const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+
+  let body: { sessionId?: string; text?: string; mode?: Mode; summarize?: string };
   try {
     body = await req.json();
   } catch {
     return fail(400, "bad_request");
+  }
+
+  // ── Bilan de fin de séance : un chemin à part, bien plus court ───────────────
+  // (voir summary.tsx côté app). `session_id` appartient forcément à l'utilisateur :
+  // la Row Level Security de `sessions` ne laisse rien lire d'un autre compte.
+  if (typeof body.summarize === "string") {
+    const sessionId = body.summarize;
+    const { data: session } = await db.from("sessions").select("id").eq("id", sessionId).maybeSingle();
+    if (!session) return fail(404, "session_not_found");
+
+    const { data: stored } = await db
+      .from("messages")
+      .select("role, content")
+      .eq("session_id", sessionId)
+      .order("created_at", { ascending: true })
+      .limit(MAX_HISTORY);
+    const history = stored ?? [];
+    if (history.length === 0) {
+      return new Response(JSON.stringify({ topics: [], words: [] }), { headers: JSON_HEADERS });
+    }
+
+    const { data: profile } = await db.from("profiles").select("native_language").eq("id", userId).single();
+    const transcript = history.map((m) => `${m.role === "user" ? "Learner" : "Partner"}: ${m.content}`).join("\n");
+
+    const anthropic = new Anthropic({ apiKey: anthropicKey });
+    let summaryResponse;
+    try {
+      summaryResponse = await anthropic.messages.create({
+        model: SUMMARY_MODEL,
+        max_tokens: 1000,
+        system: buildSummaryPrompt(profile?.native_language ?? null),
+        messages: [{ role: "user", content: transcript }],
+        output_config: { effort: "low", format: { type: "json_schema", schema: SUMMARY_SCHEMA } },
+      });
+    } catch (e) {
+      console.error("bilan : appel Claude impossible", e instanceof Error ? e.message : e);
+      return fail(502, "ai_unavailable");
+    }
+
+    const used = summaryResponse.usage;
+    await admin.rpc("add_usage", {
+      p_user: userId,
+      p_tokens_in: (used?.input_tokens ?? 0) + (used?.cache_read_input_tokens ?? 0) +
+        (used?.cache_creation_input_tokens ?? 0),
+      p_tokens_out: used?.output_tokens ?? 0,
+    });
+
+    let parsedSummary: unknown;
+    try {
+      parsedSummary = JSON.parse(textBlock(summaryResponse.content as { type: string; text?: string }[]));
+    } catch {
+      return fail(502, "ai_unreadable");
+    }
+    const raw = parsedSummary as { topics?: unknown; words?: unknown } | null;
+    const topics = isStringArray(raw?.topics) ? raw.topics.slice(0, 5) : [];
+    const words = Array.isArray(raw?.words) ? raw.words.filter(isSummaryWord).slice(0, 6) : [];
+
+    await db.from("sessions").update({ summary: JSON.stringify({ topics, words }) }).eq("id", sessionId);
+    return new Response(JSON.stringify({ topics, words }), { headers: JSON_HEADERS });
   }
 
   const mode: Mode = body.mode === "conversation" ? "conversation" : "level_test";
@@ -159,8 +266,6 @@ Deno.serve(async (req) => {
     .eq("id", userId)
     .single();
   if (profileError || !profile) return fail(500, "profile_unavailable");
-
-  const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
   // ── Session : on reprend celle demandée, ou on en ouvre une ──────────────────
   let sessionId = typeof body.sessionId === "string" ? body.sessionId : null;
@@ -213,7 +318,7 @@ Deno.serve(async (req) => {
   let response;
   try {
     response = await anthropic.messages.create({
-      model: MODEL,
+      model: MODEL_BY_MODE[mode],
       max_tokens: MAX_TOKENS,
       // Le premier bloc ne change pas d'un tour à l'autre : mis en cache, il est
       // refacturé environ dix fois moins cher. Le second (le compteur de réponses,
@@ -221,7 +326,7 @@ Deno.serve(async (req) => {
       // tout ce qui le précède — Claude met en cache un préfixe, pas des morceaux.
       system: [
         { type: "text", text: system, cache_control: { type: "ephemeral" } },
-        ...(turnNote ? [{ type: "text" as const, text: turnNote }] : []),
+        { type: "text", text: turnNote },
       ],
       messages,
       output_config: { effort: EFFORT, format: { type: "json_schema", schema: REPLY_SCHEMA } },
@@ -257,6 +362,40 @@ Deno.serve(async (req) => {
   }
   const answer = parsed;
 
+  // ── Les corrections répétées ne se laissent pas au jugement du modèle ────────
+  // Constaté en testant, deux fois de suite, malgré une consigne très explicite :
+  // Haiku repointe parfois une faute déjà corrigée plus tôt dans la même conversation.
+  // On vérifie nous-mêmes, en comparant au texte des corrections déjà données dans
+  // cette session (gardées dans `sessions.corrections`), et on supprime la répétition
+  // avant qu'elle parte n'importe où — ni enregistrée, ni montrée à l'apprenant.
+  let correction = answer.correction;
+  if (correction) {
+    const { data: sessionRow } = await db.from("sessions").select("corrections").eq("id", sessionId).single();
+    const given = Array.isArray(sessionRow?.corrections)
+      ? (sessionRow.corrections as { said: string; better: string }[])
+      : [];
+    // Une égalité stricte ne suffit pas : vérifié en testant, Haiku reformule parfois
+    // la même faute un peu différemment la deuxième fois (une phrase plus courte, qui
+    // ne reprend qu'un bout de la première). On considère deux corrections liées dès
+    // que l'une contient l'autre, en ignorant la casse et la ponctuation — au-delà
+    // d'une poignée de caractères, pour ne pas confondre deux fautes qui partagent
+    // juste un mot ou deux.
+    const norm = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9 ]/g, "");
+    const related = (a: string, b: string) => {
+      const x = norm(a);
+      const y = norm(b);
+      if (!x || !y) return false;
+      const [shorter, longer] = x.length <= y.length ? [x, y] : [y, x];
+      return shorter.length >= 8 && longer.includes(shorter);
+    };
+    const repeat = given.some((c) => related(c.said, correction.said) || related(c.better, correction.better));
+    if (repeat) {
+      correction = null;
+    } else {
+      await db.from("sessions").update({ corrections: [...given, correction] }).eq("id", sessionId);
+    }
+  }
+
   // ── Enregistrement des deux tours de parole ─────────────────────────────────
   const toInsert: { session_id: string; user_id: string; role: string; content: string; input_type: string }[] = [];
   if (userText) {
@@ -283,7 +422,7 @@ Deno.serve(async (req) => {
     JSON.stringify({
       sessionId,
       reply: answer.reply,
-      correction: answer.correction,
+      correction,
       levelEstimate: estimate,
       finished: Boolean(estimate) || answer.finished,
       // Affiché nulle part : sert à mesurer le coût réel pendant les tests.

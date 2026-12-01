@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 
 import { type Partner, partners } from "@/data/partners";
-import type { Correction } from "@/lib/conversationApi";
+import type { Correction, Word } from "@/lib/conversationApi";
 // Importé depuis `languages` et non depuis `@/i18n` : `@/i18n` lit ce fichier,
 // l'importer en retour créerait une boucle.
 import { isLanguage, type Language } from "@/i18n/languages";
@@ -28,7 +28,15 @@ export type Profile = {
   defaultInput: InputMode;
 };
 
-export type SessionSummary = { durationSec: number; corrections: Correction[]; userTurns: number };
+// `topics`/`words` : le bilan produit par l'IA (voir `getSessionRecap`), vide tant qu'il
+// n'est pas encore arrivé ou si la séance était trop courte pour qu'il y ait quoi dire.
+export type SessionSummary = {
+  durationSec: number;
+  corrections: Correction[];
+  userTurns: number;
+  topics: string[];
+  words: Word[];
+};
 
 const defaultProfile: Profile = {
   nativeLanguage: null,

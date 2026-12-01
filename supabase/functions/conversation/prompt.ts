@@ -48,9 +48,14 @@ export type PromptInput = {
 export const LEVEL_TEST_MIN_TURNS = 5;
 export const LEVEL_TEST_TARGET_TURNS = 10;
 
+// Exporté : `buildSummaryPrompt` (bilan de fin de séance) en a aussi besoin.
+export function nativeLanguageName(code: string | null): string {
+  return NATIVE_LANGUAGES[code ?? ""] ?? "English";
+}
+
 export function buildSystemPrompt(input: PromptInput): string {
   const partner = PARTNERS[input.partnerId] ?? PARTNERS.leo;
-  const nativeName = NATIVE_LANGUAGES[input.nativeLanguage ?? ""] ?? "English";
+  const nativeName = nativeLanguageName(input.nativeLanguage);
 
   // `null` = ligne à écarter. Les chaînes vides, elles, sont de vraies lignes blanches
   // qui aèrent les consignes : il ne faut pas les filtrer.
@@ -71,11 +76,12 @@ export function buildSystemPrompt(input: PromptInput): string {
     ``,
     `# Corrections`,
     `- At most ONE correction per turn, and only when the mistake is worth it. Let small slips go: being interrupted constantly discourages people.`,
-    `- A correction must come ONLY from the learner's message you are replying to right now, never from an earlier turn. Each mistake gets flagged once, the turn it happens — do not repeat a correction you already gave earlier in this conversation, even if the same mistake happens again later.`,
+    `- A correction must point at something wrong in the learner's message you are replying to right now. Never go back and flag something from an earlier message.`,
+    `- MANDATORY CHECK before you fill in "correction": re-read your own earlier turns in this conversation. If you (or an earlier turn) already gave a correction with this same "better" text, or for this same mistake, set "correction" to null this time — EVEN IF the learner makes that exact same mistake again right now. A repeated correction is always wrong, with no exception. One mistake, flagged once, ever, in the whole conversation.`,
     `- Put corrections ONLY in the "correction" field, never inside "reply". The app shows them separately, under your message.`,
     `- "said" holds the learner's exact wrong words, as short as possible. "better" holds the natural version. Nothing else, no explanation.`,
     `- Never correct spelling or punctuation: the learner is speaking, not writing.`,
-    `- When there is nothing worth correcting, set "correction" to null.`,
+    `- When there is nothing worth correcting, or the only candidate was already corrected earlier, set "correction" to null.`,
   ];
 
   if (input.mode === "level_test") {
@@ -109,15 +115,47 @@ export function buildSystemPrompt(input: PromptInput): string {
   return lines.filter((line): line is string => line !== null).join("\n");
 }
 
-// Seule partie des consignes qui change à chaque tour. Envoyée comme un second bloc
-// système, SANS mise en cache : mélangée au reste, elle empêcherait le premier bloc
-// (identique à chaque tour) d'être mis en cache lui aussi, puisque Claude met en cache
-// un préfixe, octet pour octet — un seul caractère différent invalide tout ce qui suit.
-export function buildTurnNote(mode: Mode, learnerTurns: number): string | null {
-  if (mode !== "level_test") return null;
-  return `The learner has now given ${learnerTurns} reply/replies in this conversation.`;
+// Partie des consignes qui change à chaque tour. Envoyée comme un second bloc système,
+// SANS mise en cache : mélangée au reste, elle empêcherait le premier bloc (identique à
+// chaque tour) d'être mis en cache lui aussi, puisque Claude met en cache un préfixe,
+// octet pour octet — un seul caractère différent invalide tout ce qui suit.
+//
+// Le rappel sur la correction existe parce qu'on l'a VU se tromper en testant : Haiku a
+// repris la correction d'un message vieux de deux tours pour l'attribuer, à tort, à la
+// toute dernière réponse — qui, elle, n'avait rien à corriger. La consigne générale
+// (« seulement le dernier message ») ne suffisait pas ; il a fallu le répéter à chaque
+// tour, dans le bloc non mis en cache, pour que ce ne soit jamais noyé dans le reste.
+export function buildTurnNote(mode: Mode, learnerTurns: number): string {
+  const lines = [
+    `If you give a correction this turn, it must point at something wrong in the LAST learner message shown above — the most recent one, not any earlier one in the conversation. If that last message has nothing worth correcting, or only repeats a mistake you already corrected earlier, set "correction" to null.`,
+  ];
+  if (mode === "level_test") {
+    lines.push(`The learner has now given ${learnerTurns} reply/replies in this conversation.`);
+  }
+  return lines.join(" ");
 }
 
 // Premier message, jamais montré ni enregistré : la conversation doit commencer par un
 // tour « user » pour l'API, et c'est le partenaire qui prend la parole en premier.
 export const KICKOFF = "Start the conversation now with your opening line.";
+
+// Bilan de fin de séance (summary.tsx) : un seul appel, à la fin, pas à chaque tour.
+// Les sujets et les mots sont dans la langue maternelle de l'apprenant — ce sont des
+// repères pour s'y retrouver après coup, pas une pratique de l'anglais en soi.
+export function buildSummaryPrompt(nativeLanguage: string | null): string {
+  const nativeName = nativeLanguageName(nativeLanguage);
+  return [
+    `You will be shown a finished English-practice conversation between a language partner`,
+    `and a learner. Summarise it for the learner to look back on, entirely in ${nativeName}.`,
+    ``,
+    `- "topics": up to 5 short labels (1-4 words each) naming what was actually talked about,`,
+    `  in ${nativeName}. Skip this entirely (empty array) if the conversation was too short`,
+    `  to have a real topic.`,
+    `- "words": up to 6 English words or short phrases the learner is likely to remember or`,
+    `  benefit from — prefer ones the learner struggled with or that came up naturally and`,
+    `  are useful, over basic words they clearly already know. "en" is the English word or`,
+    `  phrase exactly as it would normally be written. "translation" is a short translation`,
+    `  or explanation in ${nativeName}, not in English.`,
+    `- Never invent a topic or a word that has no basis in the conversation shown.`,
+  ].join("\n");
+}

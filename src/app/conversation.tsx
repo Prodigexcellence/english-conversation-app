@@ -22,7 +22,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { PartnerAvatar, type PartnerState } from "@/components/PartnerAvatar";
 import { BackButton, Body, Button, Card, Screen, Title } from "@/components/ui";
 import { useT } from "@/i18n";
-import { conversationErrorMessage, type Correction, type LevelEstimate, type Mode, sendTurn } from "@/lib/conversationApi";
+import {
+  conversationErrorMessage,
+  type Correction,
+  getSessionRecap,
+  type LevelEstimate,
+  type Mode,
+  sendTurn,
+} from "@/lib/conversationApi";
 import { speak, stopSpeaking } from "@/lib/speech";
 import { transcribe } from "@/lib/transcribeApi";
 import { useKeyboardVisible } from "@/lib/useKeyboardVisible";
@@ -92,6 +99,7 @@ export default function ConversationScreen() {
   const [result, setResult] = useState<LevelEstimate | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [endingSession, setEndingSession] = useState(false);
 
   const phaseRef = useRef<PartnerState>("thinking");
   const nextId = useRef(1);
@@ -234,12 +242,20 @@ export default function ConversationScreen() {
     ]);
   };
 
-  const onEnd = () => {
+  const onEnd = async () => {
     stopSpeaking();
+    setEndingSession(true);
+    // Un bilan (sujets abordés, mots à retenir) à part des corrections : un seul appel
+    // à la toute fin, jamais répété à chaque tour (voir supabase/functions/conversation).
+    // Sans session (personne n'a encore répondu), ou si l'appel échoue, le bilan reste
+    // vide plutôt que de bloquer : la séance se termine toujours.
+    const recap = sessionId ? await getSessionRecap(sessionId).catch(() => ({ topics: [], words: [] })) : { topics: [], words: [] };
     setLastSession({
       durationSec: Math.round((Date.now() - startedAt) / 1000),
       corrections: messages.flatMap((m) => (m.correction ? [m.correction] : [])),
       userTurns: messages.filter((m) => m.role === "user").length,
+      topics: recap.topics,
+      words: recap.words,
     });
     router.replace("/summary");
   };
@@ -279,8 +295,13 @@ export default function ConversationScreen() {
               <Text style={s.status}>{statusLabel(t, phase)}</Text>
             </View>
             {mode === "conversation" ? (
-              <Pressable onPress={onEnd} style={({ pressed }) => [s.endButton, pressed && s.pressed]} accessibilityRole="button">
-                <Text style={s.endText}>{t.conversation.end}</Text>
+              <Pressable
+                onPress={() => void onEnd()}
+                disabled={endingSession}
+                style={({ pressed }) => [s.endButton, (pressed || endingSession) && s.pressed]}
+                accessibilityRole="button"
+              >
+                <Text style={s.endText}>{endingSession ? t.common.pleaseWait : t.conversation.end}</Text>
               </Pressable>
             ) : null}
           </View>

@@ -9,11 +9,13 @@ https://claude.ai/artifact/9xJQNBdQTj44qMyuFnav5Y
 Les décisions prises, les questions en attente et la feuille de route sont dans
 [`DECISIONS.md`](DECISIONS.md) — **à lire en premier au début de chaque séance.**
 
-**État actuel : étape 4b codée et publiée, pas encore testée** (29 novembre 2026). Le test de
-niveau et la pratique de tous les jours fonctionnent à l'oral comme à l'écrit : un micro
-enregistre, `supabase/functions/transcribe` transcrit via OpenAI, puis le texte part vers
-Claude (`supabase/functions/conversation`), comme à l'étape 4a. Leo / Marcus répondent avec
-les voix de l'iPad (`expo-speech`). Reste à tester sur l'iPad.
+**État actuel : étape 5a terminée et testée** (1er décembre 2026). Le test de niveau et la
+pratique de tous les jours fonctionnent à l'oral comme à l'écrit : un micro enregistre,
+`supabase/functions/transcribe` transcrit via OpenAI, puis le texte part vers Claude
+(`supabase/functions/conversation`), comme à l'étape 4a. Leo / Marcus répondent avec
+les voix de l'iPad (`expo-speech`). La conversation quotidienne tourne sur Claude Haiku 5.5
+(20 fois moins cher que Sonnet) et le bilan de fin de séance (sujets abordés, mots à
+retenir) est désormais un vrai résumé généré par Claude, plus une maquette.
 Les sources du logo sont dans `design/logo/`.
 
 L'ancien squelette de septembre 2026 reste disponible sur la branche

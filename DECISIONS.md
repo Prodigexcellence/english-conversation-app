@@ -79,10 +79,21 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
   maintenance, la facturation et les endroits où vivent les données des utilisateurs.
 - **Modèle** : `claude-sonnet-5-5` pour le test de niveau (il n'a lieu qu'une fois par
   utilisateur et doit être juste). Pour les conversations de tous les jours,
-  `claude-haiku-5-5` (20 fois moins cher), à confirmer sur de vraies conversations.
+  `claude-haiku-5-5` (20 fois moins cher) — **basculé et testé le 1er déc. 2026**. Pour le
+  bilan de fin de séance (sujets abordés, mots à retenir), `claude-haiku-5-5` aussi : ce
+  n'est qu'un résumé de ce qui s'est déjà dit, une tâche d'extraction, pas de jugement.
   **Piège vérifié : une version plus ancienne coûte plus cher, pas moins** (Opus 5 et
   Opus 4.8 sont à 5 $/25 $, Opus 5.5, plus récent et meilleur, à 4 $/20 $). Baisser le
   coût = changer de **gamme** (Opus → Sonnet → Haiku), jamais reculer dans le temps.
+  **Haiku moins fiable sur une consigne fine** : vérifié en testant, Haiku répète parfois
+  une correction déjà donnée plus tôt dans la même conversation, même avec une consigne
+  très explicite l'interdisant (répété deux fois malgré un renforcement du texte). La
+  consigne seule ne suffisait pas ; corrigé en déplaçant la vérification côté code,
+  déterministe : `supabase/functions/conversation` garde la liste des corrections déjà
+  données pour une session (`sessions.corrections`) et écarte toute nouvelle correction
+  dont le texte « said » ou « better » recoupe une correction déjà donnée (comparaison par
+  inclusion de sous-chaîne, pas d'égalité stricte — Haiku reformule parfois légèrement la
+  même faute d'une fois à l'autre).
 - **Le niveau est écrit par le serveur**, jamais par l'app : à la fin du test, l'app ne
   fait qu'afficher ce que le serveur a déjà enregistré dans `profiles.level`.
 - **Test de niveau : à l'écrit d'abord (fait), à l'oral ensuite (étape 4b).** Décision du
@@ -180,9 +191,9 @@ en vrai — cohérent avec le calcul ci-dessus. Deux leçons tirées de ce premi
 
 Les trois premiers sont **gratuits et sans perte de qualité** :
 
-1. **Le modèle.** Haiku 5.5 coûte **20 fois moins** que Sonnet 5.5. Réserver Sonnet aux
-   deux moments de jugement : le test de niveau (une fois par utilisateur) et le bilan de
-   fin de conversation.
+1. **Le modèle.** Haiku 5.5 coûte **20 fois moins** que Sonnet 5.5. Réservé à Sonnet : le
+   seul moment qui exige un vrai jugement, le test de niveau (une fois par utilisateur). Le
+   bilan de fin de séance, lui, est passé à Haiku (simple extraction).
 2. **La mise en cache.** Les consignes de l'IA sont identiques à chaque réplique : Claude
    les refacture **~10 fois moins cher** si on le programme. 80 à 90 % de l'entrée économisée.
 3. **Des réponses courtes** (1 à 3 phrases). Réduit le coût de Claude *et* de la voix, et
@@ -223,7 +234,8 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
 | 3b | Interface traduisible (i18n) : 266 textes extraits, français + anglais, `native_language` lue et écrite, choix de la langue dans les Réglages | **terminée** (24 nov. 2026) |
 | 4a | Vrai test de niveau avec Claude : réponses écrites, partenaire qui parle à voix haute (iPad) | **terminée, testée et validée sur l'iPad** (27 nov. 2026) |
 | 4b | Micro : réponses à l'oral (le même écran, pour le test comme pour la pratique), transcription OpenAI (`gpt-4o-mini-transcribe`) | **codée et publiée** (29 nov. 2026) — **reste à tester sur l'iPad** (la tuyauterie serveur est vérifiée ; la reconnaissance de la vraie parole ne pouvait pas l'être ici, faute d'un outil de synthèse vocale dans l'environnement de travail) |
-| 5+ | Conversation quotidienne, bilans, abonnement | à définir |
+| 5a | Conversation quotidienne passée à Haiku 5.5 ; bilan de fin de séance réel (sujets + mots, via Claude) à la place de la maquette | **terminée, testée** (1er déc. 2026) |
+| 5+ | Abonnement, reste de la feuille de route | à définir |
 
 ### Critères de validation de l'étape 3 (tous vérifiés)
 
@@ -263,3 +275,12 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
   mémoire** (`expo-audio`, étape 4b) : les noms exacts (`recorder.uri`,
   `requestRecordingPermissionsAsync`…) se lisent en une recherche dans `node_modules`,
   conformément à la consigne du projet sur Expo. Plus rapide et plus sûr que deviner.
+- **Une consigne, même répétée et renforcée, ne suffit pas toujours avec un petit modèle**
+  (étape 5a) : Haiku a continué à répéter une correction déjà donnée malgré une consigne
+  très explicite l'interdisant, testé deux fois de suite. Quand une règle doit être
+  respectée à 100 %, mieux vaut la vérifier soi-même, côté code, sur des données qu'on
+  garde (ici `sessions.corrections`), plutôt que de compter sur le modèle.
+- **Les schémas JSON envoyés à Claude n'acceptent pas `maxItems` sur un tableau** (erreur
+  « For 'array' type, property 'maxItems' is not supported ») : la limite de taille d'une
+  liste doit se mettre dans la consigne texte (« jusqu'à 5 … ») et/ou se faire respecter
+  après coup côté code (`.slice(0, 5)`), jamais dans le schéma lui-même.

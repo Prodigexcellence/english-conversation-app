@@ -19,6 +19,12 @@ export type TurnResult = {
   finished: boolean;
 };
 
+export type Word = { en: string; translation: string };
+// Nommé « Recap » et non « Summary » : `state/profile.tsx` a déjà un `SessionSummary`
+// (durée, corrections, tours de parole) — celui-ci est le bilan PRODUIT PAR L'IA
+// (sujets abordés, mots à retenir), les deux se combinent dans la même séance.
+export type SessionRecap = { topics: string[]; words: Word[] };
+
 export class ConversationError extends Error {
   constructor(public code: string) {
     super(code);
@@ -31,6 +37,18 @@ export async function sendTurn(input: { mode: Mode; sessionId?: string; text?: s
   });
   if (error) throw new ConversationError(await errorCode(error));
   return data as TurnResult;
+}
+
+// Bilan de fin de séance : un seul appel, une fois la conversation terminée (voir
+// `onEnd` dans conversation.tsx). Rend un bilan vide plutôt que d'échouer si la séance
+// était trop courte pour qu'il y ait quoi que ce soit à en dire.
+export async function getSessionRecap(sessionId: string): Promise<SessionRecap> {
+  const { data, error } = await supabase.functions.invoke("conversation", {
+    body: { summarize: sessionId },
+  });
+  if (error) throw new ConversationError(await errorCode(error));
+  const result = data as Partial<SessionRecap> | null;
+  return { topics: result?.topics ?? [], words: result?.words ?? [] };
 }
 
 // `functions.invoke` ne jette pas le corps JSON de l'erreur : il faut aller le lire
