@@ -31,9 +31,16 @@ export class ConversationError extends Error {
   }
 }
 
-export async function sendTurn(input: { mode: Mode; sessionId?: string; text?: string }): Promise<TurnResult> {
+export type InputType = "text" | "voice";
+
+export async function sendTurn(input: {
+  mode: Mode;
+  sessionId?: string;
+  text?: string;
+  inputType?: InputType;
+}): Promise<TurnResult> {
   const { data, error } = await supabase.functions.invoke("conversation", {
-    body: { mode: input.mode, sessionId: input.sessionId, text: input.text },
+    body: { mode: input.mode, sessionId: input.sessionId, text: input.text, inputType: input.inputType },
   });
   if (error) throw new ConversationError(await errorCode(error));
   return data as TurnResult;
@@ -77,6 +84,14 @@ const CODES: Record<string, keyof Translations["aiErrors"]> = {
   transcription_failed: "transcriptionFailed",
   no_speech: "noSpeech",
 };
+
+// Pannes passagères, qu'un nouvel essai peut régler. Pas la limite du jour, un refus ou
+// un enregistrement vide : réessayer à l'identique n'y changerait rien.
+const RETRYABLE = new Set(["network", "ai_unavailable", "ai_unreadable", "transcription_failed"]);
+
+export function isRetryable(error: unknown): boolean {
+  return !(error instanceof ConversationError) || RETRYABLE.has(error.code);
+}
 
 // Partagé avec `transcribeApi.ts` : les deux fonctions serveur renvoient des codes
 // pris dans le même petit ensemble (voir `aiErrors` dans `src/i18n`).

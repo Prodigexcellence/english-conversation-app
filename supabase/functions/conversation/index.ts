@@ -41,8 +41,8 @@ const DAILY_TOKEN_LIMIT = 300_000;
 // La colonne `messages.content` accepte 2000 caractères ; on reste en dessous.
 const MAX_USER_TEXT = 1200;
 
-// Mémoire bornée : au-delà, les plus anciens tours sont oubliés plutôt que refacturés
-// à chaque réplique. Un résumé viendra plus tard.
+// Mémoire bornée (20 échanges) : au-delà, les plus anciens tours sont oubliés plutôt que
+// refacturés à chaque réplique. Un résumé viendra plus tard.
 const MAX_HISTORY = 40;
 
 const JSON_HEADERS = {
@@ -146,6 +146,19 @@ function textBlock(content: { type: string; text?: string }[]): string {
     .join("");
 }
 
+// Les MAX_HISTORY messages les plus RÉCENTS, remis dans l'ordre chronologique. Un simple
+// tri croissant + limite garderait au contraire les plus anciens : passé 20 échanges, le
+// partenaire n'aurait plus vu la fin de la conversation.
+async function recentMessages(db: ReturnType<typeof createClient>, sessionId: string) {
+  const { data } = await db
+    .from("messages")
+    .select("role, content")
+    .eq("session_id", sessionId)
+    .order("created_at", { ascending: false })
+    .limit(MAX_HISTORY);
+  return ((data ?? []) as { role: string; content: string }[]).reverse();
+}
+
 function isReply(value: unknown): value is Reply {
   const v = value as Reply | null;
   return Boolean(v) && typeof v?.reply === "string" && v.reply.trim().length > 0;
@@ -178,7 +191,7 @@ Deno.serve(async (req) => {
 
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
-  let body: { sessionId?: string; text?: string; mode?: Mode; summarize?: string };
+  let body: { sessionId?: string; text?: string; mode?: Mode; summarize?: string; inputType?: string };
   try {
     body = await req.json();
   } catch {
@@ -193,13 +206,7 @@ Deno.serve(async (req) => {
     const { data: session } = await db.from("sessions").select("id").eq("id", sessionId).maybeSingle();
     if (!session) return fail(404, "session_not_found");
 
-    const { data: stored } = await db
-      .from("messages")
-      .select("role, content")
-      .eq("session_id", sessionId)
-      .order("created_at", { ascending: true })
-      .limit(MAX_HISTORY);
-    const history = stored ?? [];
+    const history = await recentMessages(db, sessionId);
     if (history.length === 0) {
       return new Response(JSON.stringify({ topics: [], words: [] }), { headers: JSON_HEADERS });
     }
@@ -285,13 +292,7 @@ Deno.serve(async (req) => {
   }
 
   // ── Historique, lu en base ───────────────────────────────────────────────────
-  const { data: stored } = await db
-    .from("messages")
-    .select("role, content")
-    .eq("session_id", sessionId)
-    .order("created_at", { ascending: true })
-    .limit(MAX_HISTORY);
-  const history = stored ?? [];
+  const history = await recentMessages(db, sessionId);
   const learnerTurns = history.filter((m) => m.role === "user").length;
 
   // Le tour d'amorçage n'est ni enregistré ni affiché : l'API exige que la
@@ -368,7 +369,12 @@ Deno.serve(async (req) => {
   // On vérifie nous-mêmes, en comparant au texte des corrections déjà données dans
   // cette session (gardées dans `sessions.corrections`), et on supprime la répétition
   // avant qu'elle parte n'importe où — ni enregistrée, ni montrée à l'apprenant.
+  const norm = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9 ]/g, "");
   let correction = answer.correction;
+  // Vu au test des 20 échanges : Haiku renvoie parfois une « correction » identique à la
+  // phrase d'origine, ou qui ne change que la ponctuation (interdit par les consignes).
+  // Rien à apprendre là-dedans : on l'écarte.
+  if (correction && norm(correction.said) === norm(correction.better)) correction = null;
   if (correction) {
     const { data: sessionRow } = await db.from("sessions").select("corrections").eq("id", sessionId).single();
     const given = Array.isArray(sessionRow?.corrections)
@@ -380,7 +386,6 @@ Deno.serve(async (req) => {
     // que l'une contient l'autre, en ignorant la casse et la ponctuation — au-delà
     // d'une poignée de caractères, pour ne pas confondre deux fautes qui partagent
     // juste un mot ou deux.
-    const norm = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9 ]/g, "");
     const related = (a: string, b: string) => {
       const x = norm(a);
       const y = norm(b);
@@ -397,9 +402,27 @@ Deno.serve(async (req) => {
   }
 
   // ── Enregistrement des deux tours de parole ─────────────────────────────────
-  const toInsert: { session_id: string; user_id: string; role: string; content: string; input_type: string }[] = [];
+  // Horodatages explicites, à une milliseconde d'écart : insérées ensemble, les deux
+  // lignes auraient sinon exactement le même `now()`, et rien ne garantirait à la relecture
+  // que la phrase de l'apprenant passe avant la réponse du partenaire.
+  const now = Date.now();
+  const toInsert: {
+    session_id: string;
+    user_id: string;
+    role: string;
+    content: string;
+    input_type: string;
+    created_at: string;
+  }[] = [];
   if (userText) {
-    toInsert.push({ session_id: sessionId, user_id: userId, role: "user", content: userText, input_type: "text" });
+    toInsert.push({
+      session_id: sessionId,
+      user_id: userId,
+      role: "user",
+      content: userText,
+      input_type: body.inputType === "voice" ? "voice" : "text",
+      created_at: new Date(now).toISOString(),
+    });
   }
   toInsert.push({
     session_id: sessionId,
@@ -407,6 +430,7 @@ Deno.serve(async (req) => {
     role: "assistant",
     content: answer.reply.slice(0, 2000),
     input_type: "text",
+    created_at: new Date(now + 1).toISOString(),
   });
   const { error: insertError } = await db.from("messages").insert(toInsert);
   if (insertError) console.error("messages non enregistrés", insertError.message);

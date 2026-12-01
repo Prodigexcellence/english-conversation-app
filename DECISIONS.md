@@ -235,6 +235,7 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
 | 4a | Vrai test de niveau avec Claude : réponses écrites, partenaire qui parle à voix haute (iPad) | **terminée, testée et validée sur l'iPad** (27 nov. 2026) |
 | 4b | Micro : réponses à l'oral (le même écran, pour le test comme pour la pratique), transcription OpenAI (`gpt-4o-mini-transcribe`) | **codée et publiée** (29 nov. 2026) — **reste à tester sur l'iPad** (la tuyauterie serveur est vérifiée ; la reconnaissance de la vraie parole ne pouvait pas l'être ici, faute d'un outil de synthèse vocale dans l'environnement de travail) |
 | 5a | Conversation quotidienne passée à Haiku 5.5 ; bilan de fin de séance réel (sujets + mots, via Claude) à la place de la maquette | **terminée, testée** (1er déc. 2026) |
+| 5b | Fin de l'étape 4 du cahier des charges : bouton « Réessayer » après une panne passagère ; test de validation de 22 échanges réussi (tout en base, dans l'ordre, la mémoire voit bien la fin de la conversation) | **terminée** (1er déc. 2026) — le bouton reste à essayer sur l'iPad (mode avion pendant une conversation) |
 | 5+ | Abonnement, reste de la feuille de route | à définir |
 
 ### Critères de validation de l'étape 3 (tous vérifiés)
@@ -284,3 +285,10 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
   « For 'array' type, property 'maxItems' is not supported ») : la limite de taille d'une
   liste doit se mettre dans la consigne texte (« jusqu'à 5 … ») et/ou se faire respecter
   après coup côté code (`.slice(0, 5)`), jamais dans le schéma lui-même.
+- **Tester à la longueur réelle, pas seulement sur quelques échanges** (étape 5b). Trois
+  défauts n'apparaissaient qu'au-delà de 8 échanges : la mémoire bornée gardait les 40
+  PREMIERS messages au lieu des 40 derniers (tri croissant + limite) ; la phrase de
+  l'apprenant et la réponse, insérées ensemble, avaient exactement le même horodatage
+  (ordre non garanti à la relecture, corrigé par des horodatages explicites) ; et Haiku
+  renvoyait parfois des « corrections » identiques à la phrase d'origine (désormais
+  écartées côté serveur, comme les répétitions).

@@ -26,6 +26,8 @@ import {
   conversationErrorMessage,
   type Correction,
   getSessionRecap,
+  type InputType,
+  isRetryable,
   type LevelEstimate,
   type Mode,
   sendTurn,
@@ -100,6 +102,10 @@ export default function ConversationScreen() {
   const [finishing, setFinishing] = useState(false);
   const [recording, setRecording] = useState(false);
   const [endingSession, setEndingSession] = useState(false);
+  // Ce qu'il faut renvoyer si l'apprenant touche « Réessayer » après une panne passagère :
+  // la phrase déjà affichée (sans la remontrer une deuxième fois), ou l'enregistrement
+  // vocal pas encore transcrit (rien à redire). `null` : rien à réessayer.
+  const [retry, setRetry] = useState<{ text?: string; inputType?: InputType; uri?: string } | null>(null);
 
   const phaseRef = useRef<PartnerState>("thinking");
   const nextId = useRef(1);
@@ -143,11 +149,12 @@ export default function ConversationScreen() {
 
   // Une seule place qui parle au serveur : affiche l'erreur traduite s'il y en a une,
   // sinon ajoute la réplique et la fait dire à voix haute.
-  const run = async (text?: string) => {
+  const run = async (text?: string, inputType?: InputType) => {
     setError("");
+    setRetry(null);
     setPhase("thinking");
     try {
-      const turn = await sendTurn({ mode, sessionId, text });
+      const turn = await sendTurn({ mode, sessionId, text, inputType });
       setSessionId(turn.sessionId);
       push({ role: "ai", text: turn.reply, correction: turn.correction });
       setPhase("speaking");
@@ -155,6 +162,22 @@ export default function ConversationScreen() {
       if (turn.levelEstimate) setResult(turn.levelEstimate);
     } catch (e) {
       setError(conversationErrorMessage(e, t));
+      if (isRetryable(e)) setRetry({ text, inputType });
+      setPhase("idle");
+    }
+  };
+
+  const sendVoice = async (uri: string) => {
+    setError("");
+    setRetry(null);
+    setPhase("thinking");
+    try {
+      const text = await transcribe(uri);
+      push({ role: "user", text });
+      await run(text, "voice");
+    } catch (e) {
+      setError(conversationErrorMessage(e, t));
+      if (isRetryable(e)) setRetry({ uri });
       setPhase("idle");
     }
   };
@@ -176,12 +199,19 @@ export default function ConversationScreen() {
     if (!text || busy) return;
     setDraft("");
     push({ role: "user", text });
-    void run(text);
+    void run(text, "text");
+  };
+
+  const onRetry = () => {
+    if (!retry || busy) return;
+    if (retry.uri) void sendVoice(retry.uri);
+    else void run(retry.text, retry.inputType);
   };
 
   const onMicIn = async () => {
     if (busy || recording) return;
     setError("");
+    setRetry(null);
     pressStart.current = Date.now();
     const started = await recorder.start();
     if (!started) {
@@ -210,14 +240,7 @@ export default function ConversationScreen() {
       setError(t.aiErrors.transcriptionFailed);
       return;
     }
-    try {
-      const text = await transcribe(uri);
-      push({ role: "user", text });
-      await run(text);
-    } catch (e) {
-      setError(conversationErrorMessage(e, t));
-      setPhase("idle");
-    }
+    await sendVoice(uri);
   };
 
   // Un retour accidentel (la flèche en haut à gauche) ne doit jamais faire perdre une
@@ -392,7 +415,20 @@ export default function ConversationScreen() {
               </View>
             )}
           </View>
-          <Text style={s.hint}>{error || (busy || recording ? "" : t.conversation.hintDefault)}</Text>
+          {retry && !busy ? (
+            <View style={s.retryRow}>
+              <Text style={[s.hint, s.flexShrink]}>{error}</Text>
+              <Pressable
+                onPress={onRetry}
+                style={({ pressed }) => [s.retryButton, pressed && s.pressed]}
+                accessibilityRole="button"
+              >
+                <Text style={s.retryText}>{t.common.retry}</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Text style={s.hint}>{error || (busy || recording ? "" : t.conversation.hintDefault)}</Text>
+          )}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -464,5 +500,9 @@ function makeStyles(c: Colors) {
       backgroundColor: c.primary,
     },
     hint: { fontFamily: fonts.regular, fontSize: 13, color: c.danger, textAlign: "center", paddingTop: 6, paddingBottom: 4, minHeight: 20 },
+    flexShrink: { flexShrink: 1 },
+    retryRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingTop: 4 },
+    retryButton: { minHeight: 36, justifyContent: "center", paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.aiBubble },
+    retryText: { fontFamily: fonts.semibold, fontSize: 14, color: c.primary },
   });
 }
