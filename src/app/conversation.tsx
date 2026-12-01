@@ -3,6 +3,8 @@ import { SymbolView } from "expo-symbols";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   Alert,
+  Animated,
+  Easing,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -10,6 +12,7 @@ import {
   type ScrollViewInstance,
   StyleSheet,
   Text,
+  type TextStyle,
   TextInput,
   useWindowDimensions,
   View,
@@ -29,6 +32,31 @@ import { useProfile } from "@/state/profile";
 import { type Colors, fonts, useColors } from "@/theme";
 
 type Message = { id: number; role: "ai" | "user"; text: string; correction?: Correction | null };
+
+// Révèle le texte d'un partenaire progressivement, comme s'il l'écrivait en direct.
+// La réplique arrive déjà entière du serveur (voir supabase/functions/conversation) :
+// ce n'est donc qu'un habillage visuel, pas un vrai flux mot à mot. On l'a préféré à un
+// vrai flux parce que la réponse est structurée (texte + correction + niveau) : afficher
+// un morceau de JSON à moitié arrivé risquerait de montrer une correction tronquée.
+// Monté une seule fois par réplique (la clé `m.id` du message ne change jamais), ce
+// composant ne se relance donc jamais sur l'historique déjà affiché.
+function TypewriterText({ text, style }: { text: string; style: TextStyle }) {
+  const [shown, setShown] = useState("");
+
+  useEffect(() => {
+    let i = 0;
+    const step = () => {
+      i += 3;
+      setShown(text.slice(0, i));
+      if (i < text.length) id = setTimeout(step, 18);
+    };
+    let id = setTimeout(step, 18);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ne doit jouer qu'au montage
+  }, []);
+
+  return <Text style={style}>{shown}</Text>;
+}
 
 // E6 — Conversation (vraie IA). Le même écran sert au test de niveau (depuis l'onboarding,
 // `mode=level_test`) et à la pratique de tous les jours (depuis l'Accueil, sans `mode`) :
@@ -66,6 +94,30 @@ export default function ConversationScreen() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const pressStart = useRef(0);
   const recorder = useRecorder();
+
+  // Anneau qui pulse autour du micro pendant l'enregistrement, pour confirmer qu'on
+  // écoute vraiment — même langage visuel « respiration » que PartnerAvatar.tsx, et
+  // même idiome (`useState`, pas `useRef` : une valeur lue au rendu ne doit pas être
+  // une ref, sans quoi le React Compiler refuse de compiler l'écran).
+  const [micPulse] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (!recording) {
+      micPulse.setValue(0);
+      return;
+    }
+    // Même idiome que PartnerAvatar.tsx : on revient à 0 d'un coup (durée nulle) plutôt
+    // que de redescendre en douceur, pour que chaque pulsation reparte bien du centre.
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(micPulse, { toValue: 1, duration: 900, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(micPulse, { toValue: 0, duration: 0, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [recording, micPulse]);
+  const pulseScale = micPulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.9] });
+  const pulseOpacity = micPulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] });
 
   const setPhase = (p: PartnerState) => {
     phaseRef.current = p;
@@ -244,7 +296,7 @@ export default function ConversationScreen() {
                 m.role === "ai" ? (
                   <View key={m.id} style={s.aiGroup}>
                     <View style={[s.bubble, s.aiBubble]}>
-                      <Text style={s.aiText}>{m.text}</Text>
+                      <TypewriterText text={m.text} style={s.aiText} />
                     </View>
                     {m.correction ? (
                       <View style={s.correction}>
@@ -292,16 +344,27 @@ export default function ConversationScreen() {
                 <SymbolView name={{ ios: "arrow.up", android: "arrow_upward", web: "arrow_upward" }} size={22} tintColor={colors.onPrimary} />
               </Pressable>
             ) : (
-              <Pressable
-                onPressIn={onMicIn}
-                onPressOut={onMicOut}
-                disabled={busy}
-                style={[s.roundButton, s.micButton, recording && s.micActive, busy && s.pressed]}
-                accessibilityRole="button"
-                accessibilityLabel={t.conversation.holdToSpeak}
-              >
-                <SymbolView name={{ ios: "mic.fill", android: "mic", web: "mic" }} size={26} tintColor={colors.onPrimary} />
-              </Pressable>
+              <View style={s.micWrap}>
+                {recording ? (
+                  <Animated.View
+                    pointerEvents="none"
+                    style={[
+                      s.micPulse,
+                      { opacity: pulseOpacity, transform: [{ scale: pulseScale }] },
+                    ]}
+                  />
+                ) : null}
+                <Pressable
+                  onPressIn={onMicIn}
+                  onPressOut={onMicOut}
+                  disabled={busy}
+                  style={[s.roundButton, s.micButton, recording && s.micActive, busy && s.pressed]}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.conversation.holdToSpeak}
+                >
+                  <SymbolView name={{ ios: "mic.fill", android: "mic", web: "mic" }} size={26} tintColor={colors.onPrimary} />
+                </Pressable>
+              </View>
             )}
           </View>
           <Text style={s.hint}>{error || (busy || recording ? "" : t.conversation.hintDefault)}</Text>
@@ -367,6 +430,14 @@ function makeStyles(c: Colors) {
     sendButton: { width: 48, height: 48, borderRadius: 24 },
     micButton: { width: 56, height: 56, borderRadius: 28 },
     micActive: { transform: [{ scale: 1.12 }] },
+    micWrap: { width: 56, height: 56, alignItems: "center", justifyContent: "center" },
+    micPulse: {
+      position: "absolute",
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: c.primary,
+    },
     hint: { fontFamily: fonts.regular, fontSize: 13, color: c.danger, textAlign: "center", paddingTop: 6, paddingBottom: 4, minHeight: 20 },
   });
 }
