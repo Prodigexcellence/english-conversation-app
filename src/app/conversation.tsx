@@ -44,13 +44,17 @@ function TypewriterText({ text, style }: { text: string; style: TextStyle }) {
   const [shown, setShown] = useState("");
 
   useEffect(() => {
+    // Un caractère toutes les 35 ms (≈ 28 par seconde) : assez lent pour vraiment se voir,
+    // assez rapide pour ne pas faire attendre. La première tentative (3 caractères toutes
+    // les 18 ms, ≈ 165/s) se terminait en bien moins d'une seconde sur une courte réplique
+    // — trop vite pour qu'on remarque autre chose qu'un texte déjà complet.
     let i = 0;
     const step = () => {
-      i += 3;
+      i += 1;
       setShown(text.slice(0, i));
-      if (i < text.length) id = setTimeout(step, 18);
+      if (i < text.length) id = setTimeout(step, 35);
     };
-    let id = setTimeout(step, 18);
+    let id = setTimeout(step, 35);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- ne doit jouer qu'au montage
   }, []);
