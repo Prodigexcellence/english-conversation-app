@@ -29,6 +29,11 @@ Conséquences permanentes :
   voix disponibles et prévoir un repli.
 - **Protection des données dans plusieurs juridictions** : RGPD (UE), CCPA (Californie) et
   autres. Donc : aucun fournisseur qui s'entraîne sur les données des utilisateurs.
+- **Règle absolue (2 déc. 2026) : le RGPD d'abord.** Avant de coder ou de lancer quoi que
+  ce soit, vérifier que c'est conforme au RGPD (données collectées, base légale, durée de
+  conservation, droits d'accès / correction / effacement / opposition, sous-traitants et
+  transferts hors UE, données sensibles). Si ce n'est pas conforme, on le règle d'abord.
+  Écarts connus à corriger : voir « Conformité RGPD » dans les questions en attente.
 - **Les plafonds journaliers** doivent se référer à un fuseau horaire explicite, sinon
   « par jour » ne veut rien dire à l'échelle mondiale.
 - **Les prix doivent pouvoir varier par pays** : 10 $/mois n'a pas le même poids en Inde,
@@ -120,8 +125,10 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
   ajoutées aux consignes de chaque nouvelle conversation, avec la consigne de s'en servir
   comme un ami (prendre des nouvelles) sans reposer les mêmes questions. Une séance quittée
   sans « Terminer » est rattrapée : l'app demande la note en quittant, et sinon le serveur
-  l'écrit à l'ouverture de la séance suivante. Les notes ne sont jamais montrées à
-  l'apprenant et disparaissent avec son compte. Pas de mémoire pendant le test de niveau.
+  l'écrit à l'ouverture de la séance suivante. Les notes disparaissent avec le compte. Pas
+  de mémoire pendant le test de niveau. **Pas encore conforme au RGPD** : l'apprenant ne
+  peut ni voir, ni corriger, ni effacer ces notes, ni couper la mémoire (voir « Conformité
+  RGPD » dans les questions en attente).
 - La clé de l'IA ne vit que dans les secrets Supabase ; l'app ne parle qu'à une fonction
   serveur Supabase, jamais directement à Anthropic.
 - **Les « paliers » Anthropic (ex. 500 $) sont des limites de DÉBIT (requêtes/minute),
@@ -141,6 +148,23 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
       **restreinte** à l'audio (« Voices » dans son écran de permissions ; tout le reste
       décoché). Si une requête manquait un jour une permission, le message d'OpenAI le dit
       explicitement : ça se corrige en modifiant la clé existante, pas en la refaisant.
+- [ ] **Conformité RGPD** — bilan du 2 déc. 2026. Déjà en ordre : base hébergée dans l'UE
+      (Supabase `eu-west-1`, Irlande) ; clés et accès protégés (RLS, clés côté serveur) ;
+      tout est effacé avec le compte ; la voix enregistrée est jetée après transcription.
+      À régler avant d'ouvrir l'app à de vrais utilisateurs :
+      1. Mémoire : écran « Ce dont mon partenaire se souvient » (voir, effacer chaque note,
+         couper la mémoire) — droits d'accès, de rectification, d'effacement, d'opposition.
+      2. Données sensibles (santé, religion, opinions, orientation…) : interdire à la note
+         de mémoire de les retenir.
+      3. Durées de conservation : aujourd'hui tout est gardé sans limite (messages, notes).
+         Fixer une durée et effacer automatiquement au-delà.
+      4. Export de ses données (droit à la portabilité).
+      5. Politique de confidentialité + information claire à l'inscription (quelles données,
+         pourquoi, combien de temps, chez qui : Supabase, Anthropic, OpenAI).
+      6. Accords de sous-traitance (DPA) avec Anthropic, OpenAI et Supabase, et transferts
+         vers les États-Unis (Anthropic, OpenAI) couverts par ces accords.
+      7. Âge minimum (le RGPD fixe 13 à 16 ans selon le pays pour consentir seul).
+      Un avis juridique reste conseillé avant la sortie publique.
 - [ ] Nom de domaine (pour les e-mails, avant la sortie).
 - [ ] *Plus tard, pour un vrai build EAS (pas Expo Go)* : personnaliser le message de
       permission micro iOS dans `app.json` (plugin `expo-audio`, `microphonePermission`),
