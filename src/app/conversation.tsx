@@ -12,7 +12,6 @@ import {
   type ScrollViewInstance,
   StyleSheet,
   Text,
-  type TextStyle,
   TextInput,
   useWindowDimensions,
   View,
@@ -41,35 +40,6 @@ import { useProfile } from "@/state/profile";
 import { type Colors, fonts, useColors } from "@/theme";
 
 type Message = { id: number; role: "ai" | "user"; text: string; correction?: Correction | null };
-
-// Révèle le texte d'un partenaire progressivement, comme s'il l'écrivait en direct.
-// La réplique arrive déjà entière du serveur (voir supabase/functions/conversation) :
-// ce n'est donc qu'un habillage visuel, pas un vrai flux mot à mot. On l'a préféré à un
-// vrai flux parce que la réponse est structurée (texte + correction + niveau) : afficher
-// un morceau de JSON à moitié arrivé risquerait de montrer une correction tronquée.
-// Monté une seule fois par réplique (la clé `m.id` du message ne change jamais), ce
-// composant ne se relance donc jamais sur l'historique déjà affiché.
-function TypewriterText({ text, style }: { text: string; style: TextStyle }) {
-  const [shown, setShown] = useState("");
-
-  useEffect(() => {
-    // Un caractère toutes les 35 ms (≈ 28 par seconde) : assez lent pour vraiment se voir,
-    // assez rapide pour ne pas faire attendre. La première tentative (3 caractères toutes
-    // les 18 ms, ≈ 165/s) se terminait en bien moins d'une seconde sur une courte réplique
-    // — trop vite pour qu'on remarque autre chose qu'un texte déjà complet.
-    let i = 0;
-    const step = () => {
-      i += 1;
-      setShown(text.slice(0, i));
-      if (i < text.length) id = setTimeout(step, 35);
-    };
-    let id = setTimeout(step, 35);
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- ne doit jouer qu'au montage
-  }, []);
-
-  return <Text style={style}>{shown}</Text>;
-}
 
 // E6 — Conversation (vraie IA). Le même écran sert au test de niveau (depuis l'onboarding,
 // `mode=level_test`) et à la pratique de tous les jours (depuis l'Accueil, sans `mode`) :
@@ -344,7 +314,7 @@ export default function ConversationScreen() {
                 m.role === "ai" ? (
                   <View key={m.id} style={s.aiGroup}>
                     <View style={[s.bubble, s.aiBubble]}>
-                      <TypewriterText text={m.text} style={s.aiText} />
+                      <Text style={s.aiText}>{m.text}</Text>
                     </View>
                     {m.correction ? (
                       <View style={s.correction}>
