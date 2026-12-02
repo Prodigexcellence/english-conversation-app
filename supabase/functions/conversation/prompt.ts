@@ -43,6 +43,7 @@ export type PromptInput = {
   level: string | null;
   goal: string | null;
   goalNote: string;
+  memories: Memory[];
 };
 
 export const LEVEL_TEST_MIN_TURNS = 5;
@@ -109,6 +110,7 @@ export function buildSystemPrompt(input: PromptInput): string {
       goal ? `- They are learning English ${goal}. Choose subjects that serve that.` : null,
       input.goalNote.trim() ? `- In their own words: "${input.goalNote.trim()}"` : null,
       `- "levelEstimate" must always be null in this mode, and "finished" false unless the learner clearly wants to stop.`,
+      ...memorySection(input.memories),
     );
   }
 
@@ -141,12 +143,14 @@ export const KICKOFF = "Start the conversation now with your opening line.";
 
 // Bilan de fin de séance (summary.tsx) : un seul appel, à la fin, pas à chaque tour.
 // Les sujets et les mots sont dans la langue maternelle de l'apprenant — ce sont des
-// repères pour s'y retrouver après coup, pas une pratique de l'anglais en soi.
+// repères pour s'y retrouver après coup, pas une pratique de l'anglais en soi. Le même
+// appel écrit la note de mémoire (`memo`) que le partenaire relira aux séances suivantes.
 export function buildSummaryPrompt(nativeLanguage: string | null): string {
   const nativeName = nativeLanguageName(nativeLanguage);
   return [
     `You will be shown a finished English-practice conversation between a language partner`,
-    `and a learner. Summarise it for the learner to look back on, entirely in ${nativeName}.`,
+    `and a learner. Summarise it twice: "topics" and "words" for the learner to look back on,`,
+    `in ${nativeName}; "memo" for the partner to remember it next time, in English.`,
     ``,
     `- "topics": up to 5 short labels (1-4 words each) naming what was actually talked about,`,
     `  in ${nativeName}. Skip this entirely (empty array) if the conversation was too short`,
@@ -156,6 +160,33 @@ export function buildSummaryPrompt(nativeLanguage: string | null): string {
     `  are useful, over basic words they clearly already know. "en" is the English word or`,
     `  phrase exactly as it would normally be written. "translation" is a short translation`,
     `  or explanation in ${nativeName}, not in English.`,
-    `- Never invent a topic or a word that has no basis in the conversation shown.`,
+    `- "memo": a private note, in English, for the partner to read before their NEXT`,
+    `  conversation with this learner. 2 to 4 short sentences, under 80 words: what the`,
+    `  learner said about themselves (work, family, plans, tastes, events coming up), what`,
+    `  was talked about and which questions the partner already asked. Mention a recurring`,
+    `  mistake only if there clearly was one. Facts only, no advice, no greeting.`,
+    `- Never invent a topic, a word or a fact that has no basis in the conversation shown.`,
   ].join("\n");
+}
+
+export type Memory = { daysAgo: number; memo: string };
+
+function whenLabel(daysAgo: number): string {
+  if (daysAgo <= 0) return "Earlier today";
+  if (daysAgo === 1) return "Yesterday";
+  return `${daysAgo} days ago`;
+}
+
+// Notes laissées à la fin des séances précédentes (voir `memo` ci-dessus), de la plus
+// ancienne à la plus récente. Ajoutées aux consignes : elles ne changent pas pendant une
+// séance, donc la mise en cache tient toujours.
+function memorySection(memories: Memory[]): string[] {
+  if (memories.length === 0) return [];
+  return [
+    ``,
+    `# What you remember from your earlier conversations with this learner`,
+    ...memories.map((m) => `- ${whenLabel(m.daysAgo)}: ${m.memo}`),
+    ``,
+    `Use this like a friend would: you may bring up something from before naturally (ask how a plan went, follow up on news), and make them feel remembered. Do not ask again questions you already asked, do not reopen a topic you covered at length unless they do, and prefer fresh subjects or new angles. Never recite or list these notes.`,
+  ];
 }

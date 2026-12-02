@@ -229,6 +229,10 @@ export default function ConversationScreen() {
         style: "destructive",
         onPress: () => {
           stopSpeaking();
+          // Sans attendre : le serveur écrit la note de mémoire de cette séance, pour que
+          // le partenaire s'en souvienne la prochaine fois. Si l'appel échoue, la séance
+          // suivante la rattrape à son ouverture.
+          if (sessionId) void getSessionRecap(sessionId).catch(() => undefined);
           router.back();
         },
       },

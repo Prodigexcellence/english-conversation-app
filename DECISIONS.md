@@ -113,6 +113,15 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
   de travail, contrairement à elevenlabs.io qui y est bloqué.
   La reconnaissance intégrée à iOS est écartée : elle exige une version de développement
   **et** elle corrige la grammaire toute seule, ce qui masquerait les fautes à corriger.
+- **Mémoire entre les séances** (2 déc. 2026) : à la fin de chaque séance, Haiku écrit une
+  note de quelques phrases, en anglais, pour le partenaire (ce que l'apprenant a raconté,
+  les sujets abordés, les questions déjà posées). Elle est produite par le même appel que le
+  bilan (sujets + mots), donc sans coût supplémentaire notable. Les 5 dernières notes sont
+  ajoutées aux consignes de chaque nouvelle conversation, avec la consigne de s'en servir
+  comme un ami (prendre des nouvelles) sans reposer les mêmes questions. Une séance quittée
+  sans « Terminer » est rattrapée : l'app demande la note en quittant, et sinon le serveur
+  l'écrit à l'ouverture de la séance suivante. Les notes ne sont jamais montrées à
+  l'apprenant et disparaissent avec son compte. Pas de mémoire pendant le test de niveau.
 - La clé de l'IA ne vit que dans les secrets Supabase ; l'app ne parle qu'à une fonction
   serveur Supabase, jamais directement à Anthropic.
 - **Les « paliers » Anthropic (ex. 500 $) sont des limites de DÉBIT (requêtes/minute),
@@ -235,6 +244,7 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
 | 4a | Vrai test de niveau avec Claude : réponses écrites, partenaire qui parle à voix haute (iPad) | **terminée, testée et validée sur l'iPad** (27 nov. 2026) |
 | 4b | Micro : réponses à l'oral (le même écran, pour le test comme pour la pratique), transcription OpenAI (`gpt-4o-mini-transcribe`) | **codée et publiée** (29 nov. 2026) — **reste à tester sur l'iPad** (la tuyauterie serveur est vérifiée ; la reconnaissance de la vraie parole ne pouvait pas l'être ici, faute d'un outil de synthèse vocale dans l'environnement de travail) |
 | 5a | Conversation quotidienne passée à Haiku 5.5 ; bilan de fin de séance réel (sujets + mots, via Claude) à la place de la maquette | **terminée, testée** (1er déc. 2026) |
+| 5c | Mémoire d'une séance à l'autre : à la fin de chaque séance, Claude écrit une courte note (`sessions.memo`) ; les 5 dernières sont redonnées au partenaire au début de chaque conversation | **terminée, testée sur 3 séances** (2 déc. 2026) |
 | 5b | Fin de l'étape 4 du cahier des charges : bouton « Réessayer » après une panne passagère ; test de validation de 22 échanges réussi (tout en base, dans l'ordre, la mémoire voit bien la fin de la conversation) | **terminée** (1er déc. 2026) — le bouton reste à essayer sur l'iPad (mode avion pendant une conversation) |
 | 5+ | Abonnement, reste de la feuille de route | à définir |
 

@@ -10,9 +10,17 @@
 // dans la langue de l'utilisateur (voir `src/i18n`). L'app est faite pour le monde entier.
 
 import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
-import { createClient } from "npm:@supabase/supabase-js@2.119.2";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 
-import { buildSummaryPrompt, buildSystemPrompt, buildTurnNote, KICKOFF, type Mode, type PartnerId } from "./prompt.ts";
+import {
+  buildSummaryPrompt,
+  buildSystemPrompt,
+  buildTurnNote,
+  KICKOFF,
+  type Memory,
+  type Mode,
+  type PartnerId,
+} from "./prompt.ts";
 
 // Sonnet 5.5 pour le test de niveau : il n'a lieu qu'une fois par utilisateur et doit
 // être juste. Haiku 5.5 pour la pratique de tous les jours : vingt fois moins cher,
@@ -42,8 +50,14 @@ const DAILY_TOKEN_LIMIT = 300_000;
 const MAX_USER_TEXT = 1200;
 
 // Mémoire bornée (20 échanges) : au-delà, les plus anciens tours sont oubliés plutôt que
-// refacturés à chaque réplique. Un résumé viendra plus tard.
+// refacturés à chaque réplique.
 const MAX_HISTORY = 40;
+
+// Nombre de séances passées dont le partenaire relit la note de mémoire (cahier des
+// charges, étape 7).
+const MEMORY_SESSIONS = 5;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const JSON_HEADERS = {
   "Content-Type": "application/json",
@@ -102,8 +116,9 @@ type Reply = {
 const SUMMARY_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["topics", "words"],
+  required: ["topics", "words", "memo"],
   properties: {
+    memo: { type: "string", description: "Private note in English for the partner's next conversation. Under 80 words." },
     topics: {
       type: "array",
       items: { type: "string" },
@@ -149,7 +164,10 @@ function textBlock(content: { type: string; text?: string }[]): string {
 // Les MAX_HISTORY messages les plus RÉCENTS, remis dans l'ordre chronologique. Un simple
 // tri croissant + limite garderait au contraire les plus anciens : passé 20 échanges, le
 // partenaire n'aurait plus vu la fin de la conversation.
-async function recentMessages(db: ReturnType<typeof createClient>, sessionId: string) {
+// deno-lint-ignore no-explicit-any -- pas de types générés pour la base : schéma libre
+type Db = SupabaseClient<any, "public", any>;
+
+async function recentMessages(db: Db, sessionId: string) {
   const { data } = await db
     .from("messages")
     .select("role, content")
@@ -157,6 +175,67 @@ async function recentMessages(db: ReturnType<typeof createClient>, sessionId: st
     .order("created_at", { ascending: false })
     .limit(MAX_HISTORY);
   return ((data ?? []) as { role: string; content: string }[]).reverse();
+}
+
+// Bilan d'une séance : sujets et mots (pour l'apprenant) et note de mémoire (pour le
+// partenaire), en un seul appel à Haiku, enregistrés sur la séance. `null` quand
+// l'apprenant n'y a rien dit : rien à résumer, et la note vide évite de recommencer.
+async function summarizeSession(
+  anthropic: Anthropic,
+  db: Db,
+  admin: Db,
+  userId: string,
+  sessionId: string,
+  nativeLanguage: string | null,
+): Promise<{ topics: string[]; words: SummaryWord[]; memo: string } | null> {
+  const history = await recentMessages(db, sessionId);
+  if (!history.some((m) => m.role === "user")) {
+    await db.from("sessions").update({ memo: "" }).eq("id", sessionId);
+    return null;
+  }
+  const transcript = history.map((m) => `${m.role === "user" ? "Learner" : "Partner"}: ${m.content}`).join("\n");
+
+  const response = await anthropic.messages.create({
+    model: SUMMARY_MODEL,
+    max_tokens: 1500,
+    system: buildSummaryPrompt(nativeLanguage),
+    messages: [{ role: "user", content: transcript }],
+    output_config: { effort: "low", format: { type: "json_schema", schema: SUMMARY_SCHEMA } },
+  });
+
+  const used = response.usage;
+  await admin.rpc("add_usage", {
+    p_user: userId,
+    p_tokens_in: (used?.input_tokens ?? 0) + (used?.cache_read_input_tokens ?? 0) +
+      (used?.cache_creation_input_tokens ?? 0),
+    p_tokens_out: used?.output_tokens ?? 0,
+  });
+
+  const raw = JSON.parse(textBlock(response.content as { type: string; text?: string }[])) as
+    | { topics?: unknown; words?: unknown; memo?: unknown }
+    | null;
+  const topics = isStringArray(raw?.topics) ? raw.topics.slice(0, 5) : [];
+  const words = Array.isArray(raw?.words) ? raw.words.filter(isSummaryWord).slice(0, 6) : [];
+  const memo = typeof raw?.memo === "string" ? raw.memo.trim().slice(0, 1500) : "";
+
+  await db.from("sessions").update({ summary: JSON.stringify({ topics, words }), memo }).eq("id", sessionId);
+  return { topics, words, memo };
+}
+
+// Notes des séances précédentes, de la plus ancienne à la plus récente. Âge compté depuis
+// le début de la séance en cours (et non depuis maintenant), pour que les consignes
+// restent identiques d'un tour à l'autre et que la mise en cache tienne.
+async function loadMemories(db: Db, sessionId: string, since: number): Promise<{ id: string; memo: string | null; daysAgo: number }[]> {
+  const { data } = await db
+    .from("sessions")
+    .select("id, memo, started_at")
+    .neq("id", sessionId)
+    .lt("started_at", new Date(since).toISOString())
+    .order("started_at", { ascending: false })
+    .limit(MEMORY_SESSIONS);
+  return ((data ?? []) as { id: string; memo: string | null; started_at: string }[])
+    .map((s) => ({ id: s.id, memo: s.memo, daysAgo: Math.floor((since - Date.parse(s.started_at)) / DAY_MS) }))
+    .reverse();
 }
 
 function isReply(value: unknown): value is Reply {
@@ -206,49 +285,25 @@ Deno.serve(async (req) => {
     const { data: session } = await db.from("sessions").select("id").eq("id", sessionId).maybeSingle();
     if (!session) return fail(404, "session_not_found");
 
-    const history = await recentMessages(db, sessionId);
-    if (history.length === 0) {
-      return new Response(JSON.stringify({ topics: [], words: [] }), { headers: JSON_HEADERS });
-    }
-
     const { data: profile } = await db.from("profiles").select("native_language").eq("id", userId).single();
-    const transcript = history.map((m) => `${m.role === "user" ? "Learner" : "Partner"}: ${m.content}`).join("\n");
-
-    const anthropic = new Anthropic({ apiKey: anthropicKey });
-    let summaryResponse;
+    let recap;
     try {
-      summaryResponse = await anthropic.messages.create({
-        model: SUMMARY_MODEL,
-        max_tokens: 1000,
-        system: buildSummaryPrompt(profile?.native_language ?? null),
-        messages: [{ role: "user", content: transcript }],
-        output_config: { effort: "low", format: { type: "json_schema", schema: SUMMARY_SCHEMA } },
-      });
+      recap = await summarizeSession(
+        new Anthropic({ apiKey: anthropicKey }),
+        db,
+        admin,
+        userId,
+        sessionId,
+        profile?.native_language ?? null,
+      );
     } catch (e) {
-      console.error("bilan : appel Claude impossible", e instanceof Error ? e.message : e);
+      console.error("bilan impossible", e instanceof Error ? e.message : e);
       return fail(502, "ai_unavailable");
     }
-
-    const used = summaryResponse.usage;
-    await admin.rpc("add_usage", {
-      p_user: userId,
-      p_tokens_in: (used?.input_tokens ?? 0) + (used?.cache_read_input_tokens ?? 0) +
-        (used?.cache_creation_input_tokens ?? 0),
-      p_tokens_out: used?.output_tokens ?? 0,
+    // La note de mémoire reste côté serveur : l'app n'a besoin que des sujets et des mots.
+    return new Response(JSON.stringify({ topics: recap?.topics ?? [], words: recap?.words ?? [] }), {
+      headers: JSON_HEADERS,
     });
-
-    let parsedSummary: unknown;
-    try {
-      parsedSummary = JSON.parse(textBlock(summaryResponse.content as { type: string; text?: string }[]));
-    } catch {
-      return fail(502, "ai_unreadable");
-    }
-    const raw = parsedSummary as { topics?: unknown; words?: unknown } | null;
-    const topics = isStringArray(raw?.topics) ? raw.topics.slice(0, 5) : [];
-    const words = Array.isArray(raw?.words) ? raw.words.filter(isSummaryWord).slice(0, 6) : [];
-
-    await db.from("sessions").update({ summary: JSON.stringify({ topics, words }) }).eq("id", sessionId);
-    return new Response(JSON.stringify({ topics, words }), { headers: JSON_HEADERS });
   }
 
   const mode: Mode = body.mode === "conversation" ? "conversation" : "level_test";
@@ -275,20 +330,56 @@ Deno.serve(async (req) => {
   if (profileError || !profile) return fail(500, "profile_unavailable");
 
   // ── Session : on reprend celle demandée, ou on en ouvre une ──────────────────
-  let sessionId = typeof body.sessionId === "string" ? body.sessionId : null;
-  if (sessionId) {
-    const { data: session } = await db.from("sessions").select("id, ended_at").eq("id", sessionId).maybeSingle();
+  const requestedSession = typeof body.sessionId === "string" ? body.sessionId : null;
+  const isNewSession = !requestedSession;
+  let sessionId: string;
+  let sessionStart: number;
+  if (requestedSession) {
+    sessionId = requestedSession;
+    const { data: session } = await db
+      .from("sessions")
+      .select("id, ended_at, started_at")
+      .eq("id", sessionId)
+      .maybeSingle();
     if (!session) return fail(404, "session_not_found");
     if (session.ended_at) return fail(409, "session_finished");
+    sessionStart = Date.parse(session.started_at);
   } else {
     const { data: created, error: createError } = await db
       .from("sessions")
       .insert({ user_id: userId, mode })
-      .select("id")
+      .select("id, started_at")
       .single();
     if (createError || !created) return fail(500, "session_not_created");
     sessionId = created.id;
+    sessionStart = Date.parse(created.started_at);
     await admin.rpc("add_session_count", { p_user: userId });
+  }
+
+  const anthropic = new Anthropic({ apiKey: anthropicKey });
+
+  // ── Mémoire des séances précédentes (pratique de tous les jours seulement) ────
+  // Une séance quittée sans « Terminer » (retour arrière, app fermée) n'a pas encore sa
+  // note : on la rattrape à l'ouverture de la séance suivante, une seule fois. Un échec
+  // n'empêche pas de parler : la note manquera, simplement.
+  let memories: Memory[] = [];
+  if (mode === "conversation") {
+    const past = await loadMemories(db, sessionId, sessionStart);
+    if (isNewSession) {
+      await Promise.all(
+        past
+          .filter((p) => p.memo === null)
+          .map(async (p) => {
+            try {
+              const recap = await summarizeSession(anthropic, db, admin, userId, p.id, profile.native_language);
+              p.memo = recap?.memo ?? "";
+            } catch (e) {
+              console.error("note de mémoire impossible", e instanceof Error ? e.message : e);
+            }
+          }),
+      );
+    }
+    memories = past.filter((p) => p.memo).map((p) => ({ daysAgo: p.daysAgo, memo: p.memo as string }));
   }
 
   // ── Historique, lu en base ───────────────────────────────────────────────────
@@ -311,11 +402,11 @@ Deno.serve(async (req) => {
     level: profile.level,
     goal: profile.goal,
     goalNote: profile.goal_note ?? "",
+    memories,
   });
   const turnNote = buildTurnNote(mode, learnerTurns + (userText ? 1 : 0));
 
   // ── Claude ───────────────────────────────────────────────────────────────────
-  const anthropic = new Anthropic({ apiKey: anthropicKey });
   let response;
   try {
     response = await anthropic.messages.create({
@@ -393,7 +484,8 @@ Deno.serve(async (req) => {
       const [shorter, longer] = x.length <= y.length ? [x, y] : [y, x];
       return shorter.length >= 8 && longer.includes(shorter);
     };
-    const repeat = given.some((c) => related(c.said, correction.said) || related(c.better, correction.better));
+    const candidate = correction;
+    const repeat = given.some((c) => related(c.said, candidate.said) || related(c.better, candidate.better));
     if (repeat) {
       correction = null;
     } else {
