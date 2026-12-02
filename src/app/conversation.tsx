@@ -127,8 +127,16 @@ export default function ConversationScreen() {
       const turn = await sendTurn({ mode, sessionId, text, inputType });
       setSessionId(turn.sessionId);
       push({ role: "ai", text: turn.reply, correction: turn.correction });
-      setPhase("speaking");
-      speak(turn.reply, partner.accent, profile.voiceSpeed, () => setPhase("idle"));
+      // Le texte s'affiche tout de suite ; la bouche du partenaire ne bouge qu'une fois
+      // le son réellement lancé (la voix met environ une seconde à arriver).
+      speak({
+        sessionId: turn.sessionId,
+        text: turn.reply,
+        accent: partner.accent,
+        speed: profile.voiceSpeed,
+        onStart: () => setPhase("speaking"),
+        onDone: () => setPhase("idle"),
+      });
       if (turn.levelEstimate) setResult(turn.levelEstimate);
     } catch (e) {
       setError(conversationErrorMessage(e, t));

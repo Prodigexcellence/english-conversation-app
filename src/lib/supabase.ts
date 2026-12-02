@@ -9,6 +9,10 @@ import type { Translations } from "@/i18n/fr";
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
 
+// Pour les appels qui ne passent pas par le client Supabase (téléchargement de la voix).
+export const supabaseUrl = url;
+export const supabaseKey = key;
+
 export const isSupabaseConfigured = Boolean(url && key);
 
 export const supabase = createClient(url || "https://non-configure.supabase.co", key || "non-configure", {

@@ -1,0 +1,132 @@
+// Fonction serveur « speak » — fait dire la dernière réplique du partenaire avec une voix
+// naturelle d'OpenAI (synthèse vocale), à la place des voix de l'iPad.
+//
+// Ce qui est lu ne vient JAMAIS de l'app : la fonction relit elle-même en base la dernière
+// réplique du partenaire dans la séance demandée (la Row Level Security garantit qu'elle
+// appartient à l'utilisateur). Personne ne peut donc s'en servir pour faire lire n'importe
+// quel texte aux frais du projet. Le son n'est enregistré nulle part : il part directement
+// d'OpenAI vers le téléphone, qui le jette après l'avoir joué.
+//
+// Appelée en GET (`?session=<id>`) : c'est ce que fait un téléchargement de fichier côté app.
+
+import { createClient } from "npm:@supabase/supabase-js@2.119.2";
+
+const MODEL = "gpt-4o-mini-tts";
+
+// Chaque partenaire a sa voix, et une consigne de diction : ce modèle sait prendre un
+// accent et un ton qu'on lui décrit. Pensé pour un apprenant : articulé, jamais pressé.
+const PARTNER_VOICES: Record<string, { voice: string; instructions: string }> = {
+  leo: {
+    voice: "fable",
+    instructions:
+      "Speak with a natural British English accent from southern England. Relaxed, friendly and curious, like chatting with a friend over a cup of tea. Articulate clearly for someone learning English, without sounding slow or robotic.",
+  },
+  marcus: {
+    voice: "ash",
+    instructions:
+      "Speak with a natural General American English accent. Warm, upbeat and encouraging, like a friendly person who enjoys the conversation. Articulate clearly for someone learning English, without sounding slow or robotic.",
+  },
+};
+
+// Voix qu'on peut demander à la place de la voix par défaut, pour comparer à l'écoute
+// (DECISIONS.md : la voix se choisit à l'oreille). Rien d'autre n'est accepté.
+const OPENAI_VOICES = new Set([
+  "alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer", "verse", "marin", "cedar",
+]);
+
+// Une réplique fait 1 à 3 phrases ; au-delà, c'est anormal et on coupe.
+const MAX_CHARS = 1000;
+
+// Même plafond quotidien que `conversation` : une fois atteint, plus de voix non plus.
+const DAILY_TOKEN_LIMIT = 300_000;
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "GET, OPTIONS",
+};
+
+function fail(status: number, code: string) {
+  return new Response(JSON.stringify({ error: code }), {
+    status,
+    headers: { ...CORS, "Content-Type": "application/json" },
+  });
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "GET") return fail(405, "method_not_allowed");
+
+  const openaiKey = Deno.env.get("OPENAI_API_KEY");
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!openaiKey) return fail(503, "ai_not_configured");
+  if (!supabaseUrl || !anonKey) return fail(503, "server_not_configured");
+
+  const authorization = req.headers.get("Authorization");
+  if (!authorization) return fail(401, "unauthorized");
+
+  const db = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: authorization } },
+    auth: { persistSession: false },
+  });
+  const { data: auth, error: authError } = await db.auth.getUser();
+  const userId = auth?.user?.id;
+  if (authError || !userId) return fail(401, "unauthorized");
+
+  const params = new URL(req.url).searchParams;
+  const sessionId = params.get("session");
+  if (!sessionId) return fail(400, "bad_request");
+
+  const today = new Date().toISOString().slice(0, 10);
+  const { data: usage } = await db
+    .from("usage_daily")
+    .select("tokens_in, tokens_out")
+    .eq("user_id", userId)
+    .eq("day", today)
+    .maybeSingle();
+  if (usage && usage.tokens_in + usage.tokens_out >= DAILY_TOKEN_LIMIT) return fail(429, "daily_limit");
+
+  const { data: last } = await db
+    .from("messages")
+    .select("content")
+    .eq("session_id", sessionId)
+    .eq("role", "assistant")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!last?.content) return fail(404, "session_not_found");
+
+  const { data: profile } = await db.from("profiles").select("partner_id").eq("id", userId).single();
+  const partnerVoice = PARTNER_VOICES[profile?.partner_id ?? "leo"] ?? PARTNER_VOICES.leo;
+  const requested = params.get("voice");
+  const voice = requested && OPENAI_VOICES.has(requested) ? requested : partnerVoice.voice;
+
+  let response: Response;
+  try {
+    response = await fetch("https://api.openai.com/v1/audio/speech", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${openaiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: MODEL,
+        voice,
+        input: String(last.content).slice(0, MAX_CHARS),
+        instructions: partnerVoice.instructions,
+        response_format: "mp3",
+      }),
+    });
+  } catch (e) {
+    console.error("appel OpenAI impossible", e instanceof Error ? e.message : e);
+    return fail(502, "voice_unavailable");
+  }
+
+  if (!response.ok || !response.body) {
+    console.error("OpenAI a refusé la synthèse vocale", response.status, await response.text());
+    return fail(502, "voice_unavailable");
+  }
+
+  // Le son est renvoyé au fil de l'eau, sans être gardé ni écrit nulle part ici.
+  return new Response(response.body, {
+    headers: { ...CORS, "Content-Type": "audio/mpeg", "Cache-Control": "no-store" },
+  });
+});

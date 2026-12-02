@@ -111,6 +111,14 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
   **ElevenLabs est écarté** : trois fois plus cher qu'OpenAI, et jamais indispensable. À
   reconsidérer seulement comme avantage pour abonnés payants. Le code garde malgré tout la
   voix **interchangeable** (iPad / OpenAI / ElevenLabs), pour décider à l'écoute.
+- **Voix naturelles OpenAI** (2 déc. 2026, étape 6) : le partenaire parle avec une voix
+  OpenAI (`gpt-4o-mini-tts`), produite par la fonction serveur `speak`, avec une voix et
+  une consigne d'accent par partenaire (Leo britannique, Marcus américain). La fonction ne
+  lit que la dernière réplique du partenaire, relue en base : impossible de s'en servir
+  pour faire lire un autre texte. Si elle échoue, l'app retombe sur la voix de l'iPad.
+  RGPD : seul le texte des répliques part chez OpenAI (déjà sous-traitant pour la
+  transcription) ; le son n'est gardé nulle part, et effacé du téléphone après lecture.
+  Coût estimé : ~23 centimes par heure de conversation (le poste le plus cher).
 - **Transcription** (voix → texte) : **OpenAI**, à l'étape 4b. Expo n'a **aucun** module de
   reconnaissance vocale en SDK 58, il faut donc un service en ligne. OpenAI (~1,5 centime
   les 10 min) et ElevenLabs Scribe (~1,7 centime) coûtent pareil ; OpenAI est retenu car
@@ -164,6 +172,8 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
       6. Accords de sous-traitance (DPA) avec Anthropic, OpenAI et Supabase, et transferts
          vers les États-Unis (Anthropic, OpenAI) couverts par ces accords.
       7. Âge minimum (le RGPD fixe 13 à 16 ans selon le pays pour consentir seul).
+      8. Voix naturelles : dire clairement à l'utilisateur que la voix du partenaire est
+         générée par une IA (exigé par les conditions d'utilisation d'OpenAI).
       Un avis juridique reste conseillé avant la sortie publique.
 - [ ] Nom de domaine (pour les e-mails, avant la sortie).
 - [ ] *Plus tard, pour un vrai build EAS (pas Expo Go)* : personnaliser le message de
@@ -258,6 +268,10 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
 ---
 
 ## 4. Feuille de route
+
+> **⚠️ BLOQUANT AVANT LE LANCEMENT : la mise en conformité RGPD** (les 7 points listés dans
+> « Conformité RGPD », section 2). Décidé le 2 déc. 2026 : on la fait juste avant
+> d'ouvrir l'app à de vrais utilisateurs, pas maintenant — mais rien ne sort sans elle.
 
 | Étape | Contenu | État |
 |---|---|---|
