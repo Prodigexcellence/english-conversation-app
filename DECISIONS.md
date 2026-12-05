@@ -113,7 +113,8 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
   voix **interchangeable** (iPad / OpenAI / ElevenLabs), pour décider à l'écoute.
 - **Voix naturelles OpenAI** (2 déc. 2026, étape 6) : le partenaire parle avec une voix
   OpenAI (`gpt-4o-mini-tts`), produite par la fonction serveur `speak`, avec une voix et
-  une consigne d'accent par partenaire (Leo britannique, Marcus américain). La fonction ne
+  une consigne d'accent par partenaire (Leo britannique, voix `cedar` ; Marcus américain,
+  voix `onyx` — choisies à l'écoute le 5 déc. 2026). La fonction ne
   lit que la dernière réplique du partenaire, relue en base : impossible de s'en servir
   pour faire lire un autre texte. Si elle échoue, l'app retombe sur la voix de l'iPad.
   RGPD : seul le texte des répliques part chez OpenAI (déjà sous-traitant pour la

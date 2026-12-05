@@ -15,14 +15,15 @@ const MODEL = "gpt-4o-mini-tts";
 
 // Chaque partenaire a sa voix, et une consigne de diction : ce modèle sait prendre un
 // accent et un ton qu'on lui décrit. Pensé pour un apprenant : articulé, jamais pressé.
+// Voix choisies à l'écoute le 5 déc. 2026, parmi 4 extraits par partenaire.
 const PARTNER_VOICES: Record<string, { voice: string; instructions: string }> = {
   leo: {
-    voice: "fable",
+    voice: "cedar",
     instructions:
       "Speak with a natural British English accent from southern England. Relaxed, friendly and curious, like chatting with a friend over a cup of tea. Articulate clearly for someone learning English, without sounding slow or robotic.",
   },
   marcus: {
-    voice: "ash",
+    voice: "onyx",
     instructions:
       "Speak with a natural General American English accent. Warm, upbeat and encouraging, like a friendly person who enjoys the conversation. Articulate clearly for someone learning English, without sounding slow or robotic.",
   },
