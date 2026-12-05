@@ -15,7 +15,8 @@ const MODEL = "gpt-4o-mini-tts";
 
 // Chaque partenaire a sa voix, et une consigne de diction : ce modèle sait prendre un
 // accent et un ton qu'on lui décrit. Pensé pour un apprenant : articulé, jamais pressé.
-// Voix choisies à l'écoute le 5 déc. 2026, parmi 4 extraits par partenaire.
+// Voix choisies à l'écoute le 5 déc. 2026 : `cedar` pour les deux, l'accent et le ton
+// donnés dans la consigne suffisant à les distinguer.
 const PARTNER_VOICES: Record<string, { voice: string; instructions: string }> = {
   leo: {
     voice: "cedar",
@@ -23,10 +24,19 @@ const PARTNER_VOICES: Record<string, { voice: string; instructions: string }> = 
       "Speak with a natural British English accent from southern England. Relaxed, friendly and curious, like chatting with a friend over a cup of tea. Articulate clearly for someone learning English, without sounding slow or robotic.",
   },
   marcus: {
-    voice: "onyx",
+    voice: "cedar",
     instructions:
       "Speak with a natural General American English accent. Warm, upbeat and encouraging, like a friendly person who enjoys the conversation. Articulate clearly for someone learning English, without sounding slow or robotic.",
   },
+};
+
+// Le rythme suit le niveau, comme le vocabulaire et les phrases (voir `LEVEL_GUIDES` dans
+// la fonction `conversation`). Le réglage « Vitesse de la voix » de l'app s'y ajoute.
+const LEVEL_PACE: Record<string, string> = {
+  A1: " The listener is a complete beginner: speak noticeably slower than usual, with short clear pauses between phrases.",
+  A2: " The listener is a beginner: speak a little slower than usual, with clear pauses between phrases.",
+  C1: " The listener is advanced: speak at a natural, fluent pace.",
+  C2: " The listener is near-native: speak at a natural native pace.",
 };
 
 // Voix qu'on peut demander à la place de la voix par défaut, pour comparer à l'écoute
@@ -92,7 +102,7 @@ Deno.serve(async (req) => {
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
-    db.from("profiles").select("partner_id").maybeSingle(),
+    db.from("profiles").select("partner_id, level").maybeSingle(),
   ]);
   if (usage && usage.tokens_in + usage.tokens_out >= DAILY_TOKEN_LIMIT) return fail(429, "daily_limit");
   if (!last?.content) return fail(404, "session_not_found");
@@ -109,7 +119,7 @@ Deno.serve(async (req) => {
         model: MODEL,
         voice,
         input: String(last.content).slice(0, MAX_CHARS),
-        instructions: partnerVoice.instructions,
+        instructions: partnerVoice.instructions + (LEVEL_PACE[profile?.level ?? ""] ?? ""),
         response_format: "mp3",
       }),
     });

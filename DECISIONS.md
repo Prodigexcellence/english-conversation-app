@@ -113,8 +113,9 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
   voix **interchangeable** (iPad / OpenAI / ElevenLabs), pour décider à l'écoute.
 - **Voix naturelles OpenAI** (2 déc. 2026, étape 6) : le partenaire parle avec une voix
   OpenAI (`gpt-4o-mini-tts`), produite par la fonction serveur `speak`, avec une voix et
-  une consigne d'accent par partenaire (Leo britannique, voix `cedar` ; Marcus américain,
-  voix `onyx` — choisies à l'écoute le 5 déc. 2026). La fonction ne
+  une consigne d'accent par partenaire (Leo britannique, Marcus américain, tous deux avec
+  la voix `cedar` — choisie à l'écoute le 5 déc. 2026 ; Marcus était d'abord en `onyx`).
+  Le rythme suit aussi le niveau : plus lent et posé en A1-A2, naturel en C1-C2. La fonction ne
   lit que la dernière réplique du partenaire, relue en base : impossible de s'en servir
   pour faire lire un autre texte. Si elle échoue, l'app retombe sur la voix de l'iPad.
   RGPD : seul le texte des répliques part chez OpenAI (déjà sous-traitant pour la
@@ -293,7 +294,7 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
 | 4a | Vrai test de niveau avec Claude : réponses écrites, partenaire qui parle à voix haute (iPad) | **terminée, testée et validée sur l'iPad** (27 nov. 2026) |
 | 4b | Micro : réponses à l'oral (le même écran, pour le test comme pour la pratique), transcription OpenAI (`gpt-4o-mini-transcribe`) | **codée et publiée** (29 nov. 2026) — **reste à tester sur l'iPad** (la tuyauterie serveur est vérifiée ; la reconnaissance de la vraie parole ne pouvait pas l'être ici, faute d'un outil de synthèse vocale dans l'environnement de travail) |
 | 5a | Conversation quotidienne passée à Haiku 5.5 ; bilan de fin de séance réel (sujets + mots, via Claude) à la place de la maquette | **terminée, testée** (1er déc. 2026) |
-| 6a | Voix naturelles OpenAI (Leo `cedar`, Marcus `onyx`), repli sur la voix de l'iPad, délai texte → voix ramené à ~2 s | **terminée, validée sur l'iPad** (5 déc. 2026) |
+| 6a | Voix naturelles OpenAI (Leo et Marcus en `cedar`), repli sur la voix de l'iPad, délai texte → voix ramené à ~2 s | **terminée, validée sur l'iPad** (5 déc. 2026) |
 | 5c | Mémoire d'une séance à l'autre : à la fin de chaque séance, Claude écrit une courte note (`sessions.memo`) ; les 5 dernières sont redonnées au partenaire au début de chaque conversation | **terminée, testée sur 3 séances** (2 déc. 2026) |
 | 5b | Fin de l'étape 4 du cahier des charges : bouton « Réessayer » après une panne passagère ; test de validation de 22 échanges réussi (tout en base, dans l'ordre, la mémoire voit bien la fin de la conversation) | **terminée** (1er déc. 2026) — le bouton reste à essayer sur l'iPad (mode avion pendant une conversation) |
 | 5+ | Abonnement, reste de la feuille de route | à définir |
@@ -368,3 +369,6 @@ motivé et ce qu'on a vérifié.
 | 2 déc. 2026 | Note de mémoire en fin de séance, 5 dernières notes relues à l'ouverture | Ne pas se répéter d'une séance à l'autre | Test sur 3 séances |
 | 5 déc. 2026 | Angle de départ tiré au hasard parmi 20 sujets du quotidien ; anciennes ouvertures à ne pas reprendre | La même question d'ouverture revenait à chaque séance (signalé sur l'iPad) | 4 ouvertures de suite, toutes différentes |
 | 5 déc. 2026 | Ne jamais reposer une question, même reformulée (consigne générale + rappel à chaque tour) | Question reposée deux tours de suite | 10 réponses très courtes : aucune question reposée |
+| 5 déc. 2026 | Consigne détaillée par niveau (A1 à C2 : longueur des phrases, vocabulaire, temps, type de questions, ce qu'on corrige) + « grandir avec l'apprenant » | Le partenaire parlait à peu près pareil à tous les niveaux | A1 : 7 mots par phrase, questions à choix ; C1 : 18 mots par phrase, vocabulaire riche |
+| 5 déc. 2026 | Faire voyager la conversation : 3 à 5 échanges par sujet, passerelles naturelles, rappel à chaque tour à partir de la 3e réponse | La conversation restait sur le même sujet | Passerelles tentées ; le partenaire suit l'apprenant qui tient à son sujet |
+| 5 déc. 2026 | Ne corriger que de vraies fautes, jamais une phrase juste ; répliques de moins de 35 mots avec une seule question | Fausses corrections (« in a shop », « I find ») et répliques de 45-50 mots en C1 | Plus aucune fausse correction ; C1 : 34 mots en moyenne |

@@ -77,7 +77,7 @@ const REPLY_SCHEMA = {
   properties: {
     reply: {
       type: "string",
-      description: "What you say out loud, in English, 1 to 3 short sentences ending with a question.",
+      description: "What you say out loud, in English: 1 to 3 short sentences, under 35 words, ending with one question.",
     },
     correction: {
       type: ["object", "null"],
@@ -87,7 +87,7 @@ const REPLY_SCHEMA = {
         said: { type: "string", description: "The learner's exact wrong words, as short as possible." },
         better: { type: "string", description: "The natural version. No explanation." },
       },
-      description: "At most one per turn, or null when nothing is worth correcting.",
+      description: "At most one per turn, only for a real mistake; null when the sentence is correct or nothing is worth correcting.",
     },
     levelEstimate: {
       type: ["object", "null"],
