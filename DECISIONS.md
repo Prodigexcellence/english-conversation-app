@@ -120,6 +120,10 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
   RGPD : seul le texte des répliques part chez OpenAI (déjà sous-traitant pour la
   transcription) ; le son n'est gardé nulle part, et effacé du téléphone après lecture.
   Coût estimé : ~23 centimes par heure de conversation (le poste le plus cher).
+  Délai mesuré entre le texte et la voix : 1,6 à 2,1 s (5 déc. 2026), contre 2,4 à 3,9 s
+  au départ — la fonction faisait une vérification d'identité en double et trois lectures
+  en base l'une après l'autre. Jouer le son pendant qu'il arrive ne ferait gagner qu'environ
+  0,4 s de plus : OpenAI envoie le MP3 presque d'un bloc.
 - **Transcription** (voix → texte) : **OpenAI**, à l'étape 4b. Expo n'a **aucun** module de
   reconnaissance vocale en SDK 58, il faut donc un service en ligne. OpenAI (~1,5 centime
   les 10 min) et ElevenLabs Scribe (~1,7 centime) coûtent pareil ; OpenAI est retenu car

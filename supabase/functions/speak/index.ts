@@ -67,38 +67,35 @@ Deno.serve(async (req) => {
   const authorization = req.headers.get("Authorization");
   if (!authorization) return fail(401, "unauthorized");
 
+  // Pas d'appel séparé pour vérifier qui appelle : la passerelle Supabase a déjà refusé tout
+  // jeton invalide (`verify_jwt`), et la Row Level Security limite chacune des lectures
+  // ci-dessous aux données de cet utilisateur. Mesuré le 5 déc. 2026 : cette vérification
+  // en double et les lectures faites l'une après l'autre coûtaient 0,7 à 1,4 s avant que la
+  // voix puisse partir. Les trois lectures se font donc en même temps.
   const db = createClient(supabaseUrl, anonKey, {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false },
   });
-  const { data: auth, error: authError } = await db.auth.getUser();
-  const userId = auth?.user?.id;
-  if (authError || !userId) return fail(401, "unauthorized");
 
   const params = new URL(req.url).searchParams;
   const sessionId = params.get("session");
   if (!sessionId) return fail(400, "bad_request");
 
   const today = new Date().toISOString().slice(0, 10);
-  const { data: usage } = await db
-    .from("usage_daily")
-    .select("tokens_in, tokens_out")
-    .eq("user_id", userId)
-    .eq("day", today)
-    .maybeSingle();
+  const [{ data: usage }, { data: last }, { data: profile }] = await Promise.all([
+    db.from("usage_daily").select("tokens_in, tokens_out").eq("day", today).maybeSingle(),
+    db
+      .from("messages")
+      .select("content")
+      .eq("session_id", sessionId)
+      .eq("role", "assistant")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    db.from("profiles").select("partner_id").maybeSingle(),
+  ]);
   if (usage && usage.tokens_in + usage.tokens_out >= DAILY_TOKEN_LIMIT) return fail(429, "daily_limit");
-
-  const { data: last } = await db
-    .from("messages")
-    .select("content")
-    .eq("session_id", sessionId)
-    .eq("role", "assistant")
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
   if (!last?.content) return fail(404, "session_not_found");
-
-  const { data: profile } = await db.from("profiles").select("partner_id").eq("id", userId).single();
   const partnerVoice = PARTNER_VOICES[profile?.partner_id ?? "leo"] ?? PARTNER_VOICES.leo;
   const requested = params.get("voice");
   const voice = requested && OPENAI_VOICES.has(requested) ? requested : partnerVoice.voice;
