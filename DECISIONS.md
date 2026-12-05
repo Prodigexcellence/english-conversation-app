@@ -179,6 +179,12 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
       7. Âge minimum (le RGPD fixe 13 à 16 ans selon le pays pour consentir seul).
       8. Voix naturelles : dire clairement à l'utilisateur que la voix du partenaire est
          générée par une IA (exigé par les conditions d'utilisation d'OpenAI).
+      9. Accès humain aux conversations : aujourd'hui, le propriétaire du projet (tableau
+         de bord Supabase) et Claude Code (connecteur Supabase avec droits administrateur)
+         peuvent lire toutes les conversations. Avant le lancement : limiter cet accès au
+         strict nécessaire (plus de connexion à la base de production avec des droits
+         complets, sauf pour une maintenance précise), et le dire dans la politique de
+         confidentialité (qui peut accéder aux conversations, et pourquoi).
       Un avis juridique reste conseillé avant la sortie publique.
 - [ ] Nom de domaine (pour les e-mails, avant la sortie).
 - [ ] *Plus tard, pour un vrai build EAS (pas Expo Go)* : personnaliser le message de
@@ -274,7 +280,7 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
 
 ## 4. Feuille de route
 
-> **⚠️ BLOQUANT AVANT LE LANCEMENT : la mise en conformité RGPD** (les 7 points listés dans
+> **⚠️ BLOQUANT AVANT LE LANCEMENT : la mise en conformité RGPD** (les 9 points listés dans
 > « Conformité RGPD », section 2). Décidé le 2 déc. 2026 : on la fait juste avant
 > d'ouvrir l'app à de vrais utilisateurs, pas maintenant — mais rien ne sort sans elle.
 
