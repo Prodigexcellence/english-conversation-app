@@ -352,3 +352,19 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
   (ordre non garanti à la relecture, corrigé par des horodatages explicites) ; et Haiku
   renvoyait parfois des « corrections » identiques à la phrase d'origine (désormais
   écartées côté serveur, comme les répétitions).
+
+---
+
+## 6. Journal des versions de la consigne de l'IA
+
+Demandé par le cahier des charges (étape 5) : chaque changement de la consigne donnée au
+partenaire (`supabase/functions/conversation/prompt.ts`) est noté ici, avec ce qui l'a
+motivé et ce qu'on a vérifié.
+
+| Date | Changement | Pourquoi | Vérifié |
+|---|---|---|---|
+| 1er déc. 2026 | Corrections : ne jamais répéter une correction déjà donnée (consigne + filtre côté serveur) | Haiku répétait des corrections | Test de 3 messages |
+| 1er déc. 2026 | Bilan de fin de séance (sujets + mots) | Remplacer la maquette | Test réel |
+| 2 déc. 2026 | Note de mémoire en fin de séance, 5 dernières notes relues à l'ouverture | Ne pas se répéter d'une séance à l'autre | Test sur 3 séances |
+| 5 déc. 2026 | Angle de départ tiré au hasard parmi 20 sujets du quotidien ; anciennes ouvertures à ne pas reprendre | La même question d'ouverture revenait à chaque séance (signalé sur l'iPad) | 4 ouvertures de suite, toutes différentes |
+| 5 déc. 2026 | Ne jamais reposer une question, même reformulée (consigne générale + rappel à chaque tour) | Question reposée deux tours de suite | 10 réponses très courtes : aucune question reposée |

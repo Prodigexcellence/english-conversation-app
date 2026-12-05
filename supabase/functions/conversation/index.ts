@@ -13,12 +13,14 @@ import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 
 import {
+  buildKickoff,
   buildSummaryPrompt,
   buildSystemPrompt,
   buildTurnNote,
   KICKOFF,
   type Memory,
   type Mode,
+  OPENING_ANGLES,
   type PartnerId,
 } from "./prompt.ts";
 
@@ -334,20 +336,26 @@ Deno.serve(async (req) => {
   const isNewSession = !requestedSession;
   let sessionId: string;
   let sessionStart: number;
+  // Angle de départ de la pratique de tous les jours, tiré au hasard à l'ouverture et
+  // gardé sur la séance (`topic`), pour que la consigne d'ouverture reste la même à
+  // chaque tour de la conversation.
+  let angle: string | null;
   if (requestedSession) {
     sessionId = requestedSession;
     const { data: session } = await db
       .from("sessions")
-      .select("id, ended_at, started_at")
+      .select("id, ended_at, started_at, topic")
       .eq("id", sessionId)
       .maybeSingle();
     if (!session) return fail(404, "session_not_found");
     if (session.ended_at) return fail(409, "session_finished");
     sessionStart = Date.parse(session.started_at);
+    angle = session.topic;
   } else {
+    angle = mode === "conversation" ? OPENING_ANGLES[Math.floor(Math.random() * OPENING_ANGLES.length)] : null;
     const { data: created, error: createError } = await db
       .from("sessions")
-      .insert({ user_id: userId, mode })
+      .insert({ user_id: userId, mode, topic: angle })
       .select("id, started_at")
       .single();
     if (createError || !created) return fail(500, "session_not_created");
@@ -363,8 +371,24 @@ Deno.serve(async (req) => {
   // note : on la rattrape à l'ouverture de la séance suivante, une seule fois. Un échec
   // n'empêche pas de parler : la note manquera, simplement.
   let memories: Memory[] = [];
+  let previousOpenings: string[] = [];
   if (mode === "conversation") {
     const past = await loadMemories(db, sessionId, sessionStart);
+    // Premières répliques des séances précédentes, pour ne pas rouvrir pareil. Lues
+    // seulement à l'ouverture : ensuite, la conversation est déjà lancée.
+    if (isNewSession && past.length > 0) {
+      const { data: openers } = await db
+        .from("messages")
+        .select("session_id, content")
+        .in("session_id", past.map((p) => p.id))
+        .eq("role", "assistant")
+        .order("created_at", { ascending: true });
+      const first = new Map<string, string>();
+      for (const m of (openers ?? []) as { session_id: string; content: string }[]) {
+        if (!first.has(m.session_id)) first.set(m.session_id, m.content);
+      }
+      previousOpenings = past.flatMap((p) => (first.has(p.id) ? [first.get(p.id) as string] : []));
+    }
     if (isNewSession) {
       await Promise.all(
         past
@@ -389,8 +413,9 @@ Deno.serve(async (req) => {
   // Le tour d'amorçage n'est ni enregistré ni affiché : l'API exige que la
   // conversation commence par un tour « user », mais c'est le partenaire qui parle
   // en premier. Placé juste après les consignes, il ne gêne pas la mise en cache.
+  const kickoff = mode === "conversation" && angle ? buildKickoff(angle, previousOpenings) : KICKOFF;
   const messages: { role: "user" | "assistant"; content: string }[] = [
-    { role: "user", content: KICKOFF },
+    { role: "user", content: kickoff },
     ...history.map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
   ];
   if (userText) messages.push({ role: "user", content: userText });
