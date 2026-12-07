@@ -337,6 +337,12 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
   mémoire** (`expo-audio`, étape 4b) : les noms exacts (`recorder.uri`,
   `requestRecordingPermissionsAsync`…) se lisent en une recherche dans `node_modules`,
   conformément à la consigne du projet sur Expo. Plus rapide et plus sûr que deviner.
+- **Ce qui fait attendre l'utilisateur doit être mesuré, pas deviné** (7 déc. 2026). Le
+  démarrage d'une conversation prenait 5,8 à 7,4 s : la fonction `conversation` enchaînait
+  ses lectures en base l'une après l'autre, revérifiait l'identité (déjà vérifiée par la
+  passerelle Supabase) et écrivait les notes de mémoire en retard AVANT de répondre.
+  Lectures en parallèle, notes et comptages passés en arrière-plan (`EdgeRuntime.waitUntil`) :
+  4,2 à 5,1 s. Ce qui reste : ~2 s pour que Claude écrive l'ouverture, ~2,3 s pour la voix.
 - **Une consigne, même répétée et renforcée, ne suffit pas toujours avec un petit modèle**
   (étape 5a) : Haiku a continué à répéter une correction déjà donnée malgré une consigne
   très explicite l'interdisant, testé deux fois de suite. Quand une règle doit être

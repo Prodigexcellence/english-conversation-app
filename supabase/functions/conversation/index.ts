@@ -240,6 +240,32 @@ async function loadMemories(db: Db, sessionId: string, since: number): Promise<{
     .reverse();
 }
 
+// Tâches lancées après la réponse, sans la faire attendre (voir la doc Supabase,
+// « Background Tasks ») : la fonction reste en vie jusqu'à ce qu'elles se terminent.
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
+
+function inBackground(label: string, task: () => PromiseLike<unknown>) {
+  EdgeRuntime.waitUntil(
+    Promise.resolve()
+      .then(task)
+      .catch((e) => console.error(label, e instanceof Error ? e.message : e)),
+  );
+}
+
+// L'identifiant de l'utilisateur, lu dans son jeton. Pas d'appel au service
+// d'authentification pour le vérifier : la passerelle Supabase a déjà refusé tout jeton
+// invalide (`verify_jwt`), et la Row Level Security revérifie le jeton à chaque lecture
+// ou écriture en base. Mesuré le 7 déc. 2026 : cet appel en double coûtait ~0,3 s par tour.
+function userIdFromToken(authorization: string): string | null {
+  try {
+    const payload = JSON.parse(atob(authorization.replace(/^Bearer\s+/i, "").split(".")[1]
+      .replace(/-/g, "+").replace(/_/g, "/")));
+    return payload?.role === "authenticated" && typeof payload.sub === "string" ? payload.sub : null;
+  } catch {
+    return null;
+  }
+}
+
 function isReply(value: unknown): value is Reply {
   const v = value as Reply | null;
   return Boolean(v) && typeof v?.reply === "string" && v.reply.trim().length > 0;
@@ -266,9 +292,8 @@ Deno.serve(async (req) => {
     auth: { persistSession: false },
   });
 
-  const { data: auth, error: authError } = await db.auth.getUser();
-  const userId = auth?.user?.id;
-  if (authError || !userId) return fail(401, "unauthorized");
+  const userId = userIdFromToken(authorization);
+  if (!userId) return fail(401, "unauthorized");
 
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
@@ -311,29 +336,28 @@ Deno.serve(async (req) => {
   const mode: Mode = body.mode === "conversation" ? "conversation" : "level_test";
   const userText = typeof body.text === "string" ? body.text.trim().slice(0, MAX_USER_TEXT) : "";
 
-  // ── Plafond quotidien (jour UTC, comme `add_usage` côté base) ────────────────
+  // Les lectures qui ne dépendent pas les unes des autres partent en même temps : faites
+  // l'une après l'autre, elles retardaient surtout la toute première réplique (mesuré le
+  // 7 déc. 2026 : 2,8 à 4,9 s avant que le texte d'ouverture arrive).
+  const requestedSession = typeof body.sessionId === "string" ? body.sessionId : null;
+  const isNewSession = !requestedSession;
   const today = new Date().toISOString().slice(0, 10);
-  const { data: usage } = await db
-    .from("usage_daily")
-    .select("tokens_in, tokens_out")
-    .eq("user_id", userId)
-    .eq("day", today)
-    .maybeSingle();
+  const [{ data: usage }, { data: profile, error: profileError }, { data: existing }] = await Promise.all([
+    db.from("usage_daily").select("tokens_in, tokens_out").eq("user_id", userId).eq("day", today).maybeSingle(),
+    db.from("profiles").select("native_language, partner_id, level, goal, goal_note").eq("id", userId).single(),
+    requestedSession
+      ? db.from("sessions").select("id, ended_at, started_at, topic").eq("id", requestedSession).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+
+  // ── Plafond quotidien (jour UTC, comme `add_usage` côté base) ────────────────
   if (usage && usage.tokens_in + usage.tokens_out >= DAILY_TOKEN_LIMIT) {
     return fail(429, "daily_limit");
   }
-
   // ── Profil : c'est la base qui dit qui est l'utilisateur, pas le téléphone ───
-  const { data: profile, error: profileError } = await db
-    .from("profiles")
-    .select("native_language, partner_id, level, goal, goal_note")
-    .eq("id", userId)
-    .single();
   if (profileError || !profile) return fail(500, "profile_unavailable");
 
   // ── Session : on reprend celle demandée, ou on en ouvre une ──────────────────
-  const requestedSession = typeof body.sessionId === "string" ? body.sessionId : null;
-  const isNewSession = !requestedSession;
   let sessionId: string;
   let sessionStart: number;
   // Angle de départ de la pratique de tous les jours, tiré au hasard à l'ouverture et
@@ -341,16 +365,11 @@ Deno.serve(async (req) => {
   // chaque tour de la conversation.
   let angle: string | null;
   if (requestedSession) {
+    if (!existing) return fail(404, "session_not_found");
+    if (existing.ended_at) return fail(409, "session_finished");
     sessionId = requestedSession;
-    const { data: session } = await db
-      .from("sessions")
-      .select("id, ended_at, started_at, topic")
-      .eq("id", sessionId)
-      .maybeSingle();
-    if (!session) return fail(404, "session_not_found");
-    if (session.ended_at) return fail(409, "session_finished");
-    sessionStart = Date.parse(session.started_at);
-    angle = session.topic;
+    sessionStart = Date.parse(existing.started_at);
+    angle = existing.topic;
   } else {
     angle = mode === "conversation" ? OPENING_ANGLES[Math.floor(Math.random() * OPENING_ANGLES.length)] : null;
     const { data: created, error: createError } = await db
@@ -361,19 +380,22 @@ Deno.serve(async (req) => {
     if (createError || !created) return fail(500, "session_not_created");
     sessionId = created.id;
     sessionStart = Date.parse(created.started_at);
-    await admin.rpc("add_session_count", { p_user: userId });
+    inBackground("compteur de séances", () => admin.rpc("add_session_count", { p_user: userId }));
   }
 
   const anthropic = new Anthropic({ apiKey: anthropicKey });
 
-  // ── Mémoire des séances précédentes (pratique de tous les jours seulement) ────
-  // Une séance quittée sans « Terminer » (retour arrière, app fermée) n'a pas encore sa
-  // note : on la rattrape à l'ouverture de la séance suivante, une seule fois. Un échec
-  // n'empêche pas de parler : la note manquera, simplement.
+  // ── Mémoire des séances précédentes, et historique de celle-ci ───────────────
+  // Une nouvelle séance n'a pas encore d'historique : rien à relire.
+  const [past, history] = await Promise.all([
+    mode === "conversation" ? loadMemories(db, sessionId, sessionStart) : Promise.resolve([]),
+    isNewSession ? Promise.resolve([]) : recentMessages(db, sessionId),
+  ]);
+  const learnerTurns = history.filter((m) => m.role === "user").length;
+
   let memories: Memory[] = [];
   let previousOpenings: string[] = [];
   if (mode === "conversation") {
-    const past = await loadMemories(db, sessionId, sessionStart);
     // Premières répliques des séances précédentes, pour ne pas rouvrir pareil. Lues
     // seulement à l'ouverture : ensuite, la conversation est déjà lancée.
     if (isNewSession && past.length > 0) {
@@ -389,26 +411,18 @@ Deno.serve(async (req) => {
       }
       previousOpenings = past.flatMap((p) => (first.has(p.id) ? [first.get(p.id) as string] : []));
     }
+    // Une séance quittée sans « Terminer » (app fermée d'un coup) n'a pas encore sa note.
+    // Elle s'écrit en arrière-plan, sans faire attendre l'ouverture : elle servira dès la
+    // séance suivante. (Mesuré le 7 déc. 2026 : l'écrire avant de répondre ajoutait jusqu'à
+    // 1,7 s à la première réplique.) La flèche retour de l'app la demande déjà en quittant.
     if (isNewSession) {
-      await Promise.all(
-        past
-          .filter((p) => p.memo === null)
-          .map(async (p) => {
-            try {
-              const recap = await summarizeSession(anthropic, db, admin, userId, p.id, profile.native_language);
-              p.memo = recap?.memo ?? "";
-            } catch (e) {
-              console.error("note de mémoire impossible", e instanceof Error ? e.message : e);
-            }
-          }),
-      );
+      for (const p of past.filter((p) => p.memo === null)) {
+        inBackground("note de mémoire impossible", () =>
+          summarizeSession(anthropic, db, admin, userId, p.id, profile.native_language));
+      }
     }
     memories = past.filter((p) => p.memo).map((p) => ({ daysAgo: p.daysAgo, memo: p.memo as string }));
   }
-
-  // ── Historique, lu en base ───────────────────────────────────────────────────
-  const history = await recentMessages(db, sessionId);
-  const learnerTurns = history.filter((m) => m.role === "user").length;
 
   // Le tour d'amorçage n'est ni enregistré ni affiché : l'API exige que la
   // conversation commence par un tour « user », mais c'est le partenaire qui parle
@@ -453,14 +467,16 @@ Deno.serve(async (req) => {
     return fail(502, "ai_unavailable");
   }
 
-  // La consommation est comptée même si la suite échoue : elle a bien été facturée.
+  // La consommation est comptée même si la suite échoue : elle a bien été facturée. En
+  // arrière-plan : l'apprenant n'a pas à attendre ce comptage pour entendre la réponse.
   const used = response.usage;
-  await admin.rpc("add_usage", {
-    p_user: userId,
-    p_tokens_in: (used?.input_tokens ?? 0) + (used?.cache_read_input_tokens ?? 0) +
-      (used?.cache_creation_input_tokens ?? 0),
-    p_tokens_out: used?.output_tokens ?? 0,
-  });
+  inBackground("consommation non comptée", () =>
+    admin.rpc("add_usage", {
+      p_user: userId,
+      p_tokens_in: (used?.input_tokens ?? 0) + (used?.cache_read_input_tokens ?? 0) +
+        (used?.cache_creation_input_tokens ?? 0),
+      p_tokens_out: used?.output_tokens ?? 0,
+    }));
 
   // Les classificateurs de sécurité peuvent refuser une demande : ce n'est pas une
   // panne, et il faut le dire calmement plutôt que d'afficher une erreur technique.
