@@ -82,6 +82,22 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
   conversation : Claude Haiku 5.5 et le moins cher des Gemini coûtent le même prix au
   centime près, donc un deuxième fournisseur n'économiserait rien et doublerait la
   maintenance, la facturation et les endroits où vivent les données des utilisateurs.
+- **Comparaison Claude / OpenAI faite le 7 déc. 2026** (étape 5 du cahier des charges) :
+  mêmes conversations fictives (A2, B1, C1, 8 échanges chacune), même consigne, Claude
+  Haiku 5.5 contre `gpt-5-mini` et `gpt-4.1-mini`. **Choix confirmé : Claude Haiku 5.5.**
+  - Délai médian par réplique : Claude 0,8 s ; `gpt-4.1-mini` 1,0 s ; `gpt-5-mini` 1,5 s
+    (jusqu'à 3 s, et une réponse vide sur la conversation C1).
+  - Qualité : Claude est le plus naturel et chaleureux, s'adapte le mieux au niveau et
+    change de sujet avec des passerelles. `gpt-4.1-mini` pose souvent deux questions à la
+    fois (15 répliques sur 27, contre 6 sur 45 pour Claude) et sonne plus « interview ».
+  - Points faibles de Claude vus au passage : répliques parfois trop longues en C1 (jusqu'à
+    52 mots) et une correction inutile en C1 ; tous les modèles répètent parfois une
+    correction (déjà filtré côté serveur en production).
+  - Coût : Claude Haiku 5.5 est le moins cher des trois (0,10 $ / 0,50 $ par million de
+    jetons, prix vérifiés). Les prix OpenAI n'ont pas pu être vérifiés ici (site bloqué),
+    mais d'après les prix connus, `gpt-5-mini` et `gpt-4.1-mini` coûteraient environ 2 fois plus.
+  - Après le test, la permission « Chat completions » ajoutée à la clé OpenAI pour ce test
+    n'est plus nécessaire : à retirer (garder une clé limitée au strict nécessaire).
 - **Modèle** : `claude-sonnet-5-5` pour le test de niveau (il n'a lieu qu'une fois par
   utilisateur et doit être juste). Pour les conversations de tous les jours,
   `claude-haiku-5-5` (20 fois moins cher) — **basculé et testé le 1er déc. 2026**. Pour le
@@ -294,6 +310,7 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
 | 4a | Vrai test de niveau avec Claude : réponses écrites, partenaire qui parle à voix haute (iPad) | **terminée, testée et validée sur l'iPad** (27 nov. 2026) |
 | 4b | Micro : réponses à l'oral (le même écran, pour le test comme pour la pratique), transcription OpenAI (`gpt-4o-mini-transcribe`) | **codée et publiée** (29 nov. 2026) — **reste à tester sur l'iPad** (la tuyauterie serveur est vérifiée ; la reconnaissance de la vraie parole ne pouvait pas l'être ici, faute d'un outil de synthèse vocale dans l'environnement de travail) |
 | 5a | Conversation quotidienne passée à Haiku 5.5 ; bilan de fin de séance réel (sujets + mots, via Claude) à la place de la maquette | **terminée, testée** (1er déc. 2026) |
+| 5d | Étape 5 du cahier des charges (valider le cœur du concept) : conversations testées sur l'iPad, consigne ajustée et notée version par version, comparaison Claude / OpenAI faite (Claude gardé), démarrage accéléré | **terminée** (7 déc. 2026) — jugée « déjà bien » par l'utilisateur ; la consigne continuera d'être améliorée au fil de l'usage |
 | 6a | Voix naturelles OpenAI (Leo et Marcus en `cedar`), repli sur la voix de l'iPad, délai texte → voix ramené à ~2 s | **terminée, validée sur l'iPad** (5 déc. 2026) |
 | 5c | Mémoire d'une séance à l'autre : à la fin de chaque séance, Claude écrit une courte note (`sessions.memo`) ; les 5 dernières sont redonnées au partenaire au début de chaque conversation | **terminée, testée sur 3 séances** (2 déc. 2026) |
 | 5b | Fin de l'étape 4 du cahier des charges : bouton « Réessayer » après une panne passagère ; test de validation de 22 échanges réussi (tout en base, dans l'ordre, la mémoire voit bien la fin de la conversation) | **terminée** (1er déc. 2026) — le bouton reste à essayer sur l'iPad (mode avion pendant une conversation) |
