@@ -141,6 +141,21 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
   au départ — la fonction faisait une vérification d'identité en double et trois lectures
   en base l'une après l'autre. Jouer le son pendant qu'il arrive ne ferait gagner qu'environ
   0,4 s de plus : OpenAI envoie le MP3 presque d'un bloc.
+- **Moteur de la voix : passé sur l'API Realtime d'OpenAI** (11 déc. 2026, `speak`
+  version 6). OpenAI arrête `gpt-4o-mini-tts` — et toute son API de synthèse vocale
+  classique — le **6 janvier 2027**, et recommande `gpt-realtime-2.1-mini` à la place. Ce
+  modèle ne sert qu'à **lire** : Claude reste le partenaire qui écrit les répliques.
+  Écarté : faire toute la conversation sur l'API Realtime (parole → parole sans Claude) —
+  plus réactif, mais moins fidèle à la consigne validée à l'étape 5, plus cher, et il
+  imposerait de refaire l'app. Seul l'appel à OpenAI a changé dans `speak` : même voix
+  `cedar`, mêmes accents, même débit par niveau, même plafond, et le son brut (PCM 24 kHz)
+  est réencodé en MP3 au fil de l'eau, donc l'app n'a rien eu à modifier. Le modèle Realtime
+  étant conversationnel, une consigne lui interdit de répondre à la réplique au lieu de la
+  lire. Les voix `fable`, `nova` et `onyx` n'existent pas dans Realtime et ne sont plus
+  acceptées par le paramètre de comparaison `voice` (l'app ne s'en servait pas).
+  **Validé à l'écoute sur l'iPad le 11 déc. 2026** : mêmes voix, répliques lues mot pour
+  mot ; journaux : 13 lectures par la version 6, aucune erreur. Ancienne version gardée
+  dans `archive/speak-v5-gpt-4o-mini-tts.ts` pour revenir en arrière si besoin.
 - **Transcription** (voix → texte) : **OpenAI**, à l'étape 4b. Expo n'a **aucun** module de
   reconnaissance vocale en SDK 58, il faut donc un service en ligne. OpenAI (~1,5 centime
   les 10 min) et ElevenLabs Scribe (~1,7 centime) coûtent pareil ; OpenAI est retenu car
@@ -312,6 +327,7 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
 | 5a | Conversation quotidienne passée à Haiku 5.5 ; bilan de fin de séance réel (sujets + mots, via Claude) à la place de la maquette | **terminée, testée** (1er déc. 2026) |
 | 5d | Étape 5 du cahier des charges (valider le cœur du concept) : conversations testées sur l'iPad, consigne ajustée et notée version par version, comparaison Claude / OpenAI faite (Claude gardé), démarrage accéléré | **terminée** (7 déc. 2026) — jugée « déjà bien » par l'utilisateur ; la consigne continuera d'être améliorée au fil de l'usage |
 | 6a | Voix naturelles OpenAI (Leo et Marcus en `cedar`), repli sur la voix de l'iPad, délai texte → voix ramené à ~2 s | **terminée, validée sur l'iPad** (5 déc. 2026) |
+| 6b | Voix passée sur le moteur Realtime d'OpenAI (`gpt-realtime-2.1-mini`) avant l'arrêt de `gpt-4o-mini-tts` le 6 janv. 2027 — même voix, rien à changer dans l'app | **terminée, validée sur l'iPad** (11 déc. 2026) — reste à supprimer dans Supabase les fonctions temporaires `voice-samples` et `speak-realtime` (copie de test de la nouvelle `speak`, plus utilisée) |
 | 5c | Mémoire d'une séance à l'autre : à la fin de chaque séance, Claude écrit une courte note (`sessions.memo`) ; les 5 dernières sont redonnées au partenaire au début de chaque conversation | **terminée, testée sur 3 séances** (2 déc. 2026) |
 | 5b | Fin de l'étape 4 du cahier des charges : bouton « Réessayer » après une panne passagère ; test de validation de 22 échanges réussi (tout en base, dans l'ordre, la mémoire voit bien la fin de la conversation) | **terminée** (1er déc. 2026) — le bouton reste à essayer sur l'iPad (mode avion pendant une conversation) |
 | 5+ | Abonnement, reste de la feuille de route | à définir |
@@ -376,6 +392,15 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
   (ordre non garanti à la relecture, corrigé par des horodatages explicites) ; et Haiku
   renvoyait parfois des « corrections » identiques à la phrase d'origine (désormais
   écartées côté serveur, comme les répétitions).
+
+---
+
+- **Avant de modifier une fonction serveur, relire ce dépôt ET la version déployée**
+  (11 déc. 2026). Une séance est partie d'une vieille branche (le squelette de septembre)
+  et a failli déployer une `speak` qui aurait écrasé la vraie. La vraie app vit sur
+  `refonte` ; les fonctions déployées se lisent dans Supabase. Pour changer une fonction
+  utilisée par l'app : sauvegarder l'ancienne version, déployer d'abord une copie à côté,
+  puis remplacer, et vérifier dans les journaux que c'est bien la nouvelle version qui sert.
 
 ---
 
