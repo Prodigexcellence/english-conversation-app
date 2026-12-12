@@ -170,6 +170,10 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
   l'app avant lecture (avec Realtime, le son arrive au fil de l'eau : l'app attend donc
   plus que les 1,6 s mesurés). Le cahier des charges vise ≤ 3 s (étape 6) : pas atteint,
   ni avant ni après le changement de moteur.
+  **Décision (12 déc. 2026) : délai d'environ 5 s accepté pour l'instant**, l'objectif de
+  3 s est reporté. Raisons : jouer la voix pendant qu'elle arrive échoue dans Expo Go (voir
+  les leçons) ; le vrai gain viendrait de faire parler le partenaire avant que Claude ait
+  fini d'écrire, un chantier lourd à reprendre plus tard (avec une version installable).
 - **Transcription** (voix → texte) : **OpenAI**, à l'étape 4b. Expo n'a **aucun** module de
   reconnaissance vocale en SDK 58, il faut donc un service en ligne. OpenAI (~1,5 centime
   les 10 min) et ElevenLabs Scribe (~1,7 centime) coûtent pareil ; OpenAI est retenu car
@@ -347,6 +351,7 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
 | 6b | Voix passée sur le moteur Realtime d'OpenAI (`gpt-realtime-2.1-mini`) avant l'arrêt de `gpt-4o-mini-tts` le 6 janv. 2027 — même voix, rien à changer dans l'app | **terminée, validée sur l'iPad** (11 déc. 2026) — `voice-samples` supprimée le 12 déc. 2026. Fonctions déployées qui ne servent plus et peuvent être supprimées sans risque (protégées, ne coûtent rien si personne ne les appelle) : `speak-realtime` (copie de test de la nouvelle `speak`), `compare-models` (comparaison Claude / OpenAI de l'étape 5, terminée) et `chat` (fonction du tout premier squelette de septembre, que l'app n'appelle plus) |
 | 5c | Mémoire d'une séance à l'autre : à la fin de chaque séance, Claude écrit une courte note (`sessions.memo`) ; les 5 dernières sont redonnées au partenaire au début de chaque conversation | **terminée, testée sur 3 séances** (2 déc. 2026) |
 | 5b | Fin de l'étape 4 du cahier des charges : bouton « Réessayer » après une panne passagère ; test de validation de 22 échanges réussi (tout en base, dans l'ordre, la mémoire voit bien la fin de la conversation) | **terminée** (1er déc. 2026) — le bouton reste à essayer sur l'iPad (mode avion pendant une conversation) |
+| 6c | Fin de l'étape 6 du cahier des charges : message d'autorisation du micro clair et traduit (anglais, français), délai mesuré (~5 s, accepté, objectif 3 s reporté), **Expo Go suffit** (pas de version de développement pour l'instant) | en cours : reste le test « Réessayer » en mode avion sur l'iPad |
 | 5+ | Abonnement, reste de la feuille de route | à définir |
 
 ### Critères de validation de l'étape 3 (tous vérifiés)
