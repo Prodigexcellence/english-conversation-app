@@ -137,6 +137,11 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
   RGPD : seul le texte des répliques part chez OpenAI (déjà sous-traitant pour la
   transcription) ; le son n'est gardé nulle part, et effacé du téléphone après lecture.
   Coût estimé : ~23 centimes par heure de conversation (le poste le plus cher).
+  **Mis à jour le 12 déc. 2026** (nouveaux moteurs voix et transcription ; prix relevés sur
+  des sites qui citent la grille d'OpenAI, à confirmer sur la facture) : voix ~1,5 → ~2,5
+  centimes par minute lue, transcription 0,3 → 0,45 centime par minute. Pour une heure de
+  conversation (~15 min de voix du partenaire, ~15 min de parole de l'apprenant) : ~29 →
+  **~46 centimes** au total, dont ~38 pour la voix ; soit ~4,60 $/mois pour 20 min/jour.
   Délai mesuré entre le texte et la voix : 1,6 à 2,1 s (5 déc. 2026), contre 2,4 à 3,9 s
   au départ — la fonction faisait une vérification d'identité en double et trois lectures
   en base l'une après l'autre. Jouer le son pendant qu'il arrive ne ferait gagner qu'environ
@@ -323,11 +328,11 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
 | 3 | Comptes, base Supabase (4 tables + RLS), profil qui survit au redémarrage | **terminée** (21 nov. 2026) |
 | 3b | Interface traduisible (i18n) : 266 textes extraits, français + anglais, `native_language` lue et écrite, choix de la langue dans les Réglages | **terminée** (24 nov. 2026) |
 | 4a | Vrai test de niveau avec Claude : réponses écrites, partenaire qui parle à voix haute (iPad) | **terminée, testée et validée sur l'iPad** (27 nov. 2026) |
-| 4b | Micro : réponses à l'oral (le même écran, pour le test comme pour la pratique), transcription OpenAI (`gpt-4o-mini-transcribe`) | **terminée, validée sur l'iPad** (11 déc. 2026) : le texte transcrit correspond à ce qui est dit, fautes comprises ; journaux : 10 transcriptions sans erreur pendant une conversation. **⚠️ À faire avant le 26 févr. 2027** : OpenAI arrête `gpt-4o-mini-transcribe` (comme `whisper-1` et `gpt-4o-transcribe`) ; son remplaçant sur la même API est `gpt-transcribe` — à essayer à l'oreille avant de basculer, en vérifiant qu'il ne corrige pas les fautes |
+| 4b | Micro : réponses à l'oral (le même écran, pour le test comme pour la pratique), transcription OpenAI (`gpt-4o-mini-transcribe`) | **terminée, validée sur l'iPad** (11 déc. 2026) : le texte transcrit correspond à ce qui est dit, fautes comprises ; journaux : 10 transcriptions sans erreur pendant une conversation. **Modèle remplacé le 12 déc. 2026** (`transcribe` version 2) : `gpt-transcribe` à la place de `gpt-4o-mini-transcribe`, qu'OpenAI arrête le 26 févr. 2027 — seul le nom du modèle a changé ; validé à l'oral sur l'iPad (texte fidèle, fautes conservées ; 5 transcriptions sans erreur dans les journaux). Ancienne version dans `archive/transcribe-v1-gpt-4o-mini-transcribe.ts` |
 | 5a | Conversation quotidienne passée à Haiku 5.5 ; bilan de fin de séance réel (sujets + mots, via Claude) à la place de la maquette | **terminée, testée** (1er déc. 2026) |
 | 5d | Étape 5 du cahier des charges (valider le cœur du concept) : conversations testées sur l'iPad, consigne ajustée et notée version par version, comparaison Claude / OpenAI faite (Claude gardé), démarrage accéléré | **terminée** (7 déc. 2026) — jugée « déjà bien » par l'utilisateur ; la consigne continuera d'être améliorée au fil de l'usage |
 | 6a | Voix naturelles OpenAI (Leo et Marcus en `cedar`), repli sur la voix de l'iPad, délai texte → voix ramené à ~2 s | **terminée, validée sur l'iPad** (5 déc. 2026) |
-| 6b | Voix passée sur le moteur Realtime d'OpenAI (`gpt-realtime-2.1-mini`) avant l'arrêt de `gpt-4o-mini-tts` le 6 janv. 2027 — même voix, rien à changer dans l'app | **terminée, validée sur l'iPad** (11 déc. 2026) — reste à supprimer dans Supabase les fonctions temporaires `voice-samples` et `speak-realtime` (copie de test de la nouvelle `speak`, plus utilisée) |
+| 6b | Voix passée sur le moteur Realtime d'OpenAI (`gpt-realtime-2.1-mini`) avant l'arrêt de `gpt-4o-mini-tts` le 6 janv. 2027 — même voix, rien à changer dans l'app | **terminée, validée sur l'iPad** (11 déc. 2026) — reste à supprimer dans Supabase les fonctions temporaires `voice-samples` (**ouverte sans connexion** : `verify_jwt` désactivé, n'importe qui ayant l'adresse peut la faire tourner aux frais du projet) et `speak-realtime` (copie de test de la nouvelle `speak`, plus utilisée) |
 | 5c | Mémoire d'une séance à l'autre : à la fin de chaque séance, Claude écrit une courte note (`sessions.memo`) ; les 5 dernières sont redonnées au partenaire au début de chaque conversation | **terminée, testée sur 3 séances** (2 déc. 2026) |
 | 5b | Fin de l'étape 4 du cahier des charges : bouton « Réessayer » après une panne passagère ; test de validation de 22 échanges réussi (tout en base, dans l'ordre, la mémoire voit bien la fin de la conversation) | **terminée** (1er déc. 2026) — le bouton reste à essayer sur l'iPad (mode avion pendant une conversation) |
 | 5+ | Abonnement, reste de la feuille de route | à définir |
