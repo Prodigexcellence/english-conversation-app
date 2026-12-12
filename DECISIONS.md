@@ -419,6 +419,17 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
   utilisée par l'app : sauvegarder l'ancienne version, déployer d'abord une copie à côté,
   puis remplacer, et vérifier dans les journaux que c'est bien la nouvelle version qui sert.
 
+- **Le lecteur audio d'iOS ne sait pas jouer la voix de `speak` au fil de l'eau** (essai
+  du 12 déc. 2026, annulé le jour même). Donné directement l'adresse de `speak`, le lecteur
+  d'Apple (`AppleCoreMedia`) fait une première requête, reçoit tout le son, puis en refait
+  aussitôt une seconde — sans doute pour relire un morceau précis du fichier, ce que `speak`
+  ne sait pas servir (son envoyé au fil de l'eau, taille inconnue à l'avance). La seconde
+  requête échoue (503 en 50 ms), la lecture ne démarre jamais, et l'app retombe sur la voix
+  de l'iPad au bout de 10 s : plus lent ET mauvaise voix. Chaque essai coûte en plus une
+  lecture OpenAI pour rien. Pour jouer pendant le téléchargement, il faudrait un autre
+  lecteur (par exemple React Native Audio API, qui exige un build de développement) ou un
+  format fait pour le streaming (HLS) : à reconsidérer seulement avec un vrai build EAS.
+
 ---
 
 ## 6. Journal des versions de la consigne de l'IA
