@@ -8,9 +8,13 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 
-// Choisi dans DECISIONS.md : coûte le même prix que ElevenLabs Scribe, mais la
-// documentation d'OpenAI reste accessible depuis l'environnement de travail.
-const MODEL = "gpt-4o-mini-transcribe";
+// OpenAI retenu dans DECISIONS.md (même prix qu'ElevenLabs Scribe, documentation
+// accessible depuis l'environnement de travail).
+// Depuis le 12 déc. 2026 (version 2 déployée) : `gpt-transcribe`, à la place de
+// `gpt-4o-mini-transcribe` qu'OpenAI arrête le 26 février 2027. Même API, mêmes réglages ;
+// ~0,45 centime la minute au lieu de 0,3. Ancienne version :
+// `archive/transcribe-v1-gpt-4o-mini-transcribe.ts`.
+const MODEL = "gpt-transcribe";
 
 // Les réponses sont en anglais, même imparfait : c'est la langue apprise, donc la
 // langue parlée dans l'app, quelle que soit la langue maternelle de l'utilisateur.
