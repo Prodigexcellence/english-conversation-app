@@ -5,7 +5,9 @@
 //
 // POUR AJOUTER UNE LANGUE : traduire une copie de `fr.ts`, puis ajouter deux lignes ici
 // (dans `languages` et dans `LANGUAGE_NAMES`) et retirer son nom de `PLANNED_LANGUAGES`.
-// Aucun écran n'est à modifier.
+// Aucun écran n'est à modifier. Penser aussi au message système qui demande l'accès au
+// micro sur iPhone / iPad : traduire une copie de `locales/fr.json` et l'ajouter à
+// `locales` dans `app.json` (pris en compte au prochain build EAS, pas dans Expo Go).
 
 import { getLocales } from "expo-localization";
 

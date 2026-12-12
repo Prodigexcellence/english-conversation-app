@@ -161,6 +161,15 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
   **Validé à l'écoute sur l'iPad le 11 déc. 2026** : mêmes voix, répliques lues mot pour
   mot ; journaux : 13 lectures par la version 6, aucune erreur. Ancienne version gardée
   dans `archive/speak-v5-gpt-4o-mini-tts.ts` pour revenir en arrière si besoin.
+- **Délai d'un échange vocal, mesuré le 12 déc. 2026** (journaux Supabase, temps passé
+  dans chaque fonction, médiane / 9 sur 10 sous) : transcription 0,8 s / 1,2 s
+  (`gpt-4o-mini-transcribe`, 19 appels) puis 1,1 s / 2,3 s (`gpt-transcribe`, 5 appels) ;
+  réponse de Claude 2,5 s / 3,3 s (37 appels) ; voix 0,9 s / 1,3 s (ancien moteur, 10
+  appels) puis 1,6 s / 2,5 s (Realtime, 20 appels). **Total côté serveur : ~4,2 s avant,
+  ~5,2 s maintenant**, sans compter le réseau ni le téléchargement complet du son par
+  l'app avant lecture (avec Realtime, le son arrive au fil de l'eau : l'app attend donc
+  plus que les 1,6 s mesurés). Le cahier des charges vise ≤ 3 s (étape 6) : pas atteint,
+  ni avant ni après le changement de moteur.
 - **Transcription** (voix → texte) : **OpenAI**, à l'étape 4b. Expo n'a **aucun** module de
   reconnaissance vocale en SDK 58, il faut donc un service en ligne. OpenAI (~1,5 centime
   les 10 min) et ElevenLabs Scribe (~1,7 centime) coûtent pareil ; OpenAI est retenu car
@@ -224,9 +233,12 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
          confidentialité (qui peut accéder aux conversations, et pourquoi).
       Un avis juridique reste conseillé avant la sortie publique.
 - [ ] Nom de domaine (pour les e-mails, avant la sortie).
-- [ ] *Plus tard, pour un vrai build EAS (pas Expo Go)* : personnaliser le message de
-      permission micro iOS dans `app.json` (plugin `expo-audio`, `microphonePermission`),
-      et le traduire — pour l'instant c'est le message générique d'Expo Go qui s'affiche.
+- [x] ~~Message de permission micro iOS~~ — **préparé le 12 déc. 2026** : texte dans
+      `app.json` (plugin `expo-audio`, `microphonePermission`, en anglais par défaut) et
+      traduit via `locales/en.json` et `locales/fr.json` (vérifié par un prebuild iOS : un
+      `InfoPlist.strings` par langue). Pris en compte au premier vrai build EAS ; dans Expo
+      Go, c'est toujours le message générique d'Expo Go qui s'affiche. Une nouvelle langue
+      d'interface doit aussi recevoir son fichier dans `locales/`.
 
 **Repli si l'on ne veut rien dépenser du tout** : Google Gemini a un niveau gratuit
 permanent (limites de débit, pas de carte bancaire). Deux réserves : les données du niveau

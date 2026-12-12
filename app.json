@@ -7,6 +7,15 @@
     "icon": "./assets/images/icon.png",
     "scheme": "englishconversation",
     "userInterfaceStyle": "automatic",
+    "ios": {
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
+    },
+    "locales": {
+      "en": "./locales/en.json",
+      "fr": "./locales/fr.json"
+    },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#8FB0FA",
@@ -34,7 +43,12 @@
         }
       ],
       "expo-localization",
-      "expo-audio"
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "New Language uses the microphone so you can answer your conversation partner out loud. Your recording is turned into text, then deleted."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

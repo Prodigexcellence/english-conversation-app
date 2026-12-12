@@ -1,0 +1,5 @@
+{
+  "ios": {
+    "NSMicrophoneUsageDescription": "New Language uses the microphone so you can answer your conversation partner out loud. Your recording is turned into text, then deleted."
+  }
+}
