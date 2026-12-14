@@ -34,6 +34,20 @@ export function sessionsLeft(q: Quota): number {
   return Math.max(0, Math.floor(((q.limitSeconds - q.usedSeconds) / SESSION_SECONDS) * 10) / 10);
 }
 
+// Minutes restantes dans la séance de 30 min entamée : une séance de 45 min a consommé
+// une séance entière et 15 min de la suivante, il en reste donc 15 sur celle-ci.
+export function currentSessionMinutesLeft(q: Quota): number {
+  const left = Math.max(0, q.limitSeconds - q.usedSeconds);
+  if (left === 0) return 0;
+  const partial = left % SESSION_SECONDS;
+  return Math.floor((partial === 0 ? SESSION_SECONDS : partial) / 60);
+}
+
+// Minutes restantes sur tout le mois, arrondies à la minute inférieure.
+export function monthMinutesLeft(q: Quota): number {
+  return Math.floor(Math.max(0, q.limitSeconds - q.usedSeconds) / 60);
+}
+
 export function sessionsTotal(q: Quota): number {
   return Math.round(q.limitSeconds / SESSION_SECONDS);
 }

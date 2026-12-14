@@ -7,7 +7,14 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-na
 import { Body, Card, IconButton, Screen, Title } from "@/components/ui";
 import { partners } from "@/data/partners";
 import { useI18n } from "@/i18n";
-import { fetchQuota, type Quota, sessionsLeft, sessionsTotal } from "@/lib/quota";
+import {
+  currentSessionMinutesLeft,
+  fetchQuota,
+  monthMinutesLeft,
+  type Quota,
+  sessionsLeft,
+  sessionsTotal,
+} from "@/lib/quota";
 import { useProfile } from "@/state/profile";
 import { fonts, useColors } from "@/theme";
 
@@ -33,6 +40,9 @@ export default function HomeScreen() {
   const total = quota ? sessionsTotal(quota) : 0;
   const left = quota ? sessionsLeft(quota) : 0;
   const leftText = new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(left);
+  const duration = (minutes: number) => t.home.duration(Math.floor(minutes / 60), minutes % 60);
+  const monthLeft = quota ? duration(monthMinutesLeft(quota)) : "";
+  const monthTotal = quota ? duration(Math.floor(quota.limitSeconds / 60)) : "";
   const renewal = quota
     ? new Intl.DateTimeFormat(language, { day: "numeric", month: "long" }).format(quota.periodEnd)
     : "";
@@ -105,6 +115,8 @@ export default function HomeScreen() {
               <View style={[styles.track, { backgroundColor: c.field }]}>
                 <View style={[styles.bar, { backgroundColor: c.primary, width: `${(left / total) * 100}%` }]} />
               </View>
+              <Body muted>{t.home.currentSession(currentSessionMinutesLeft(quota))}</Body>
+              <Body muted>{t.home.monthTime(monthLeft, monthTotal)}</Body>
               <Body muted>{t.home.renewsOn(renewal)}</Body>
             </>
           ) : null}
