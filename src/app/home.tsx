@@ -33,6 +33,8 @@ export default function HomeScreen() {
   const sessionLeft = quota ? currentSessionMinutesLeft(quota) : 0;
   const monthLeftMin = quota ? monthMinutesLeft(quota) : 0;
   const monthLeft = t.home.duration(Math.floor(monthLeftMin / 60), monthLeftMin % 60);
+  const monthTotalMin = quota ? Math.floor(quota.limitSeconds / 60) : 0;
+  const monthTotal = t.home.duration(Math.floor(monthTotalMin / 60), monthTotalMin % 60);
   const renewal = quota
     ? new Intl.DateTimeFormat(language, { day: "numeric", month: "short" }).format(quota.periodEnd)
     : "";
@@ -105,7 +107,7 @@ export default function HomeScreen() {
               <View style={[styles.track, { backgroundColor: c.field }]}>
                 <View style={[styles.bar, { backgroundColor: c.primary, width: `${(sessionLeft / 30) * 100}%` }]} />
               </View>
-              <Text style={[styles.small, { color: c.textMuted }]}>{t.home.monthSummary(monthLeft, renewal)}</Text>
+              <Text style={[styles.small, { color: c.textMuted }]}>{t.home.monthSummary(monthLeft, monthTotal, renewal)}</Text>
             </>
           ) : null}
           <BoldText

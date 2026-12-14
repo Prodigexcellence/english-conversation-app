@@ -163,8 +163,10 @@ const fr = {
     // Forfait mensuel : 32 séances de 30 min, renouvelé à la date d'inscription (`lib/quota.ts`).
     currentSession: "Séance en cours",
     sessionMinutesLeft: (left: number) => `${left} min restantes sur 30`,
-    monthSummary: (left: string, date: string) => `${left} restantes ce mois-ci · renouvellement le ${date}`,
-    duration: (h: number, m: number) => (h > 0 ? `${h} h ${String(m).padStart(2, "0")}` : `${m} min`),
+    monthSummary: (left: string, total: string, date: string) =>
+      `${left} restantes sur ${total} ce mois-ci · renouvellement le ${date}`,
+    duration: (h: number, m: number) =>
+      h > 0 ? (m > 0 ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`) : `${m} min`,
     // Les passages entre ** s'affichent en gras (voir `BoldText` dans home.tsx).
     levelAndAccent: (level: string, accent: string) => `Niveau **${level}** · accent **${accent}**`,
     levelUnset: "non défini",
