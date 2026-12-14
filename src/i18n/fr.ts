@@ -161,13 +161,12 @@ const fr = {
     learnSubtitle: "Cours avec ton professeur",
     learnDesc: "Un programme qui avance selon ton niveau : grammaire, orthographe, lexique…",
     // Forfait mensuel : 32 séances de 30 min, renouvelé à la date d'inscription (`lib/quota.ts`).
-    month: "Ce mois-ci",
-    sessionsLeft: (left: string, total: number) => `${left} séances restantes sur ${total}`,
-    renewsOn: (date: string) => `Renouvellement le ${date}`,
-    currentSession: (left: number) => `Séance en cours : ${left} min restantes sur 30`,
-    monthTime: (left: string, total: string) => `Temps restant ce mois-ci : ${left} sur ${total}`,
+    currentSession: "Séance en cours",
+    sessionMinutesLeft: (left: number) => `${left} min restantes sur 30`,
+    monthSummary: (left: string, date: string) => `${left} restantes ce mois-ci · renouvellement le ${date}`,
     duration: (h: number, m: number) => (h > 0 ? `${h} h ${String(m).padStart(2, "0")}` : `${m} min`),
-    levelAndAccent: (level: string, accent: string) => `Niveau ${level} · accent ${accent}`,
+    // Les passages entre ** s'affichent en gras (voir `BoldText` dans home.tsx).
+    levelAndAccent: (level: string, accent: string) => `Niveau **${level}** · accent **${accent}**`,
     levelUnset: "non défini",
   },
 

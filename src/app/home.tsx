@@ -2,19 +2,12 @@ import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { SymbolView } from "expo-symbols";
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, type StyleProp, StyleSheet, Text, type TextStyle, useWindowDimensions, View } from "react-native";
 
 import { Body, Card, IconButton, Screen, Title } from "@/components/ui";
 import { partners } from "@/data/partners";
 import { useI18n } from "@/i18n";
-import {
-  currentSessionMinutesLeft,
-  fetchQuota,
-  monthMinutesLeft,
-  type Quota,
-  sessionsLeft,
-  sessionsTotal,
-} from "@/lib/quota";
+import { currentSessionMinutesLeft, fetchQuota, monthMinutesLeft, type Quota } from "@/lib/quota";
 import { useProfile } from "@/state/profile";
 import { fonts, useColors } from "@/theme";
 
@@ -37,14 +30,11 @@ export default function HomeScreen() {
       };
     }, []),
   );
-  const total = quota ? sessionsTotal(quota) : 0;
-  const left = quota ? sessionsLeft(quota) : 0;
-  const leftText = new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(left);
-  const duration = (minutes: number) => t.home.duration(Math.floor(minutes / 60), minutes % 60);
-  const monthLeft = quota ? duration(monthMinutesLeft(quota)) : "";
-  const monthTotal = quota ? duration(Math.floor(quota.limitSeconds / 60)) : "";
+  const sessionLeft = quota ? currentSessionMinutesLeft(quota) : 0;
+  const monthLeftMin = quota ? monthMinutesLeft(quota) : 0;
+  const monthLeft = t.home.duration(Math.floor(monthLeftMin / 60), monthLeftMin % 60);
   const renewal = quota
-    ? new Intl.DateTimeFormat(language, { day: "numeric", month: "long" }).format(quota.periodEnd)
+    ? new Intl.DateTimeFormat(language, { day: "numeric", month: "short" }).format(quota.periodEnd)
     : "";
   // Titre le plus grand possible sans être coupé : 30 sur iPad, un peu moins sur un téléphone étroit.
   const { width } = useWindowDimensions();
@@ -105,29 +95,43 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        <Card>
+        <Card style={styles.quotaCard}>
           {quota ? (
             <>
               <View style={styles.row}>
-                <Text style={[styles.progressTitle, { color: c.text }]}>{t.home.month}</Text>
-                <Text style={[styles.cardValue, { color: c.textMuted }]}>{t.home.sessionsLeft(leftText, total)}</Text>
+                <Text style={[styles.progressTitle, { color: c.text }]}>{t.home.currentSession}</Text>
+                <Text style={[styles.cardValue, { color: c.textMuted }]}>{t.home.sessionMinutesLeft(sessionLeft)}</Text>
               </View>
               <View style={[styles.track, { backgroundColor: c.field }]}>
-                <View style={[styles.bar, { backgroundColor: c.primary, width: `${(left / total) * 100}%` }]} />
+                <View style={[styles.bar, { backgroundColor: c.primary, width: `${(sessionLeft / 30) * 100}%` }]} />
               </View>
-              <Body muted>{t.home.currentSession(currentSessionMinutesLeft(quota))}</Body>
-              <Body muted>{t.home.monthTime(monthLeft, monthTotal)}</Body>
-              <Body muted>{t.home.renewsOn(renewal)}</Body>
+              <Text style={[styles.small, { color: c.textMuted }]}>{t.home.monthSummary(monthLeft, renewal)}</Text>
             </>
           ) : null}
-          <Body muted>{t.home.levelAndAccent(profile.level ?? t.home.levelUnset, t.accents[partner.accent])}</Body>
+          <BoldText
+            text={t.home.levelAndAccent(profile.level ?? t.home.levelUnset, t.accents[partner.accent])}
+            style={[styles.small, { color: c.textMuted }]}
+            boldStyle={{ fontFamily: fonts.semibold, color: c.text }}
+          />
         </Card>
       </View>
     </Screen>
   );
 }
 
+// Affiche en gras les passages entre ** d'un texte traduit : chaque langue garde son
+// propre ordre des mots (« Niveau B1 · accent britannique », « Level B1 · British accent »).
+function BoldText({ text, style, boldStyle }: { text: string; style: StyleProp<TextStyle>; boldStyle: TextStyle }) {
+  return (
+    <Text style={style}>
+      {text.split("**").map((part, i) => (i % 2 === 1 ? <Text key={i} style={boldStyle}>{part}</Text> : part))}
+    </Text>
+  );
+}
+
 const styles = StyleSheet.create({
+  quotaCard: { gap: 8, paddingVertical: 14 },
+  small: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
   top: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 16 },
   // Les cartes et la progression se centrent dans l'espace sous le « Bonjour ! ».
   middle: { flexGrow: 1, justifyContent: "center", gap: 16 },
@@ -152,8 +156,8 @@ const styles = StyleSheet.create({
   learn: { borderWidth: 1, opacity: 0.75 },
   soon: { fontFamily: fonts.medium, fontSize: 13, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 12, overflow: "hidden" },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 8, flexWrap: "wrap" },
-  progressTitle: { fontFamily: fonts.semibold, fontSize: 17 },
+  progressTitle: { fontFamily: fonts.semibold, fontSize: 15 },
   cardValue: { fontFamily: fonts.regular, fontSize: 14, fontVariant: ["tabular-nums"] },
-  track: { height: 10, borderRadius: 5, overflow: "hidden" },
-  bar: { height: 10, borderRadius: 5 },
+  track: { height: 8, borderRadius: 4, overflow: "hidden" },
+  bar: { height: 8, borderRadius: 4 },
 });

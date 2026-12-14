@@ -28,12 +28,6 @@ export async function fetchQuota(): Promise<Quota | null> {
   };
 }
 
-// Séances restantes, arrondies au dixième INFÉRIEUR : on n'annonce jamais plus que ce
-// qui reste vraiment.
-export function sessionsLeft(q: Quota): number {
-  return Math.max(0, Math.floor(((q.limitSeconds - q.usedSeconds) / SESSION_SECONDS) * 10) / 10);
-}
-
 // Minutes restantes dans la séance de 30 min entamée : une séance de 45 min a consommé
 // une séance entière et 15 min de la suivante, il en reste donc 15 sur celle-ci.
 export function currentSessionMinutesLeft(q: Quota): number {
@@ -46,8 +40,4 @@ export function currentSessionMinutesLeft(q: Quota): number {
 // Minutes restantes sur tout le mois, arrondies à la minute inférieure.
 export function monthMinutesLeft(q: Quota): number {
   return Math.floor(Math.max(0, q.limitSeconds - q.usedSeconds) / 60);
-}
-
-export function sessionsTotal(q: Quota): number {
-  return Math.round(q.limitSeconds / SESSION_SECONDS);
 }
