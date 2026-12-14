@@ -31,6 +31,10 @@ branche de mise à jour `refonte`. Avec Expo Go installé, ouvrir ce lien sur l'
 exp://u.expo.dev/ea881a42-d033-4081-b16f-9bd946d08525?channel-name=refonte
 ```
 
+Le même lien en QR code, à scanner avec l'appareil photo d'un iPhone ou d'un iPad :
+`docs/qr-expo-go.png`. La publication ne vise que iOS (`--platform ios`) : sur Android,
+il faudrait republier avec `--platform all`.
+
 Après chaque changement, republier :
 
 ```bash
