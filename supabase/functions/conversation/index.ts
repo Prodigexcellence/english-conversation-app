@@ -342,13 +342,23 @@ Deno.serve(async (req) => {
   const requestedSession = typeof body.sessionId === "string" ? body.sessionId : null;
   const isNewSession = !requestedSession;
   const today = new Date().toISOString().slice(0, 10);
-  const [{ data: usage }, { data: profile, error: profileError }, { data: existing }] = await Promise.all([
+  const [{ data: usage }, { data: profile, error: profileError }, { data: existing }, quota] = await Promise.all([
     db.from("usage_daily").select("tokens_in, tokens_out").eq("user_id", userId).eq("day", today).maybeSingle(),
     db.from("profiles").select("native_language, partner_id, level, goal, goal_note").eq("id", userId).single(),
     requestedSession
       ? db.from("sessions").select("id, ended_at, started_at, topic").eq("id", requestedSession).maybeSingle()
       : Promise.resolve({ data: null }),
+    // Forfait mensuel (migration `forfait_mensuel`) : le test de niveau n'en consomme pas.
+    mode === "conversation" ? db.rpc("quota_status").maybeSingle() : Promise.resolve({ data: null, error: null }),
   ]);
+
+  // ── Forfait mensuel : 32 séances de 30 min (16 h), renouvelé à la date d'inscription ──
+  // Une séance n'est jamais coupée à 30 min : seul le total du mois compte. Si le calcul
+  // échoue, on laisse passer (le plafond quotidien reste un garde-fou) plutôt que de
+  // bloquer tout le monde.
+  if (quota.error) console.error("forfait illisible", quota.error.message);
+  const q = quota.data as { used_seconds: number; limit_seconds: number } | null;
+  if (q && q.used_seconds >= q.limit_seconds) return fail(429, "monthly_limit");
 
   // ── Plafond quotidien (jour UTC, comme `add_usage` côté base) ────────────────
   if (usage && usage.tokens_in + usage.tokens_out >= DAILY_TOKEN_LIMIT) {

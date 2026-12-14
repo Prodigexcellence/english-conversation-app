@@ -36,6 +36,18 @@ Conséquences permanentes :
   Écarts connus à corriger : voir « Conformité RGPD » dans les questions en attente.
 - **Les plafonds journaliers** doivent se référer à un fuseau horaire explicite, sinon
   « par jour » ne veut rien dire à l'échelle mondiale.
+- **Forfait mensuel (décidé le 14 déc. 2026)** : **32 séances de 30 minutes, soit 16 h de
+  conversation par mois**, renouvelé chaque mois à la **date anniversaire de l'inscription**
+  (donc sans question de fuseau horaire). Une séance n'est **jamais coupée** à 30 minutes :
+  une séance de 45 minutes consomme 1,5 séance. Forfait épuisé : plus de conversation
+  jusqu'au renouvellement. Le test de niveau ne compte pas. Temps mesuré dans la base
+  (`quota_status`, migration `forfait_mensuel`) : somme des écarts entre deux répliques,
+  chacun plafonné à 3 minutes (une app laissée ouverte sans parler ne consomme presque
+  rien). Vérifié par `conversation` (version 20) et `transcribe` (version 3) avant de
+  répondre (code `monthly_limit`) ; l'accueil affiche les séances restantes et la date de
+  renouvellement. Coût maximal par utilisateur : 16 h × ~46 centimes ≈ **7,40 $/mois**,
+  à comparer au prix de l'abonnement (encore à fixer). Le plafond quotidien en jetons
+  reste en place comme garde-fou contre les abus.
 - **Les prix doivent pouvoir varier par pays** : 10 $/mois n'a pas le même poids en Inde,
   au Brésil ou en Suisse.
 

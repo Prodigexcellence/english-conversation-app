@@ -54,8 +54,17 @@ Deno.serve(async (req) => {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false },
   });
-  const { data: auth, error: authError } = await db.auth.getUser();
+  // Le forfait mensuel se lit en même temps que l'identité, pour ne pas ajouter d'attente.
+  const [{ data: auth, error: authError }, quota] = await Promise.all([
+    db.auth.getUser(),
+    db.rpc("quota_status").maybeSingle(),
+  ]);
   if (authError || !auth?.user) return fail(401, "unauthorized");
+  // Forfait épuisé (32 séances de 30 min par mois) : pas la peine de payer la transcription.
+  // Calcul en échec : on laisse passer, comme dans `conversation`.
+  if (quota.error) console.error("forfait illisible", quota.error.message);
+  const q = quota.data as { used_seconds: number; limit_seconds: number } | null;
+  if (q && q.used_seconds >= q.limit_seconds) return fail(429, "monthly_limit");
 
   const audio = await req.arrayBuffer();
   if (audio.byteLength === 0) return fail(400, "bad_request");

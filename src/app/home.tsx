@@ -1,24 +1,41 @@
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { SymbolView } from "expo-symbols";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { Body, Card, IconButton, Screen, Title } from "@/components/ui";
 import { partners } from "@/data/partners";
-import { useT } from "@/i18n";
+import { useI18n } from "@/i18n";
+import { fetchQuota, type Quota, sessionsLeft, sessionsTotal } from "@/lib/quota";
 import { useProfile } from "@/state/profile";
 import { fonts, useColors } from "@/theme";
-
-const DAILY_MINUTES = 30;
 
 // E4 — Accueil : Converser (actif) et Apprendre (bientôt).
 export default function HomeScreen() {
   const c = useColors();
-  const t = useT();
-  const { profile, lastSession } = useProfile();
+  const { t, language } = useI18n();
+  const { profile } = useProfile();
   const partner = partners.find((p) => p.id === profile.partnerId) ?? partners[0];
-  const usedMinutes = Math.min(DAILY_MINUTES, Math.ceil((lastSession?.durationSec ?? 0) / 60));
-  const left = DAILY_MINUTES - usedMinutes;
+  // Forfait du mois, relu à chaque retour sur l'accueil (après une séance, il a bougé).
+  const [quota, setQuota] = useState<Quota | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      void fetchQuota().then((q) => {
+        if (alive) setQuota(q);
+      });
+      return () => {
+        alive = false;
+      };
+    }, []),
+  );
+  const total = quota ? sessionsTotal(quota) : 0;
+  const left = quota ? sessionsLeft(quota) : 0;
+  const leftText = new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(left);
+  const renewal = quota
+    ? new Intl.DateTimeFormat(language, { day: "numeric", month: "long" }).format(quota.periodEnd)
+    : "";
   // Titre le plus grand possible sans être coupé : 30 sur iPad, un peu moins sur un téléphone étroit.
   const { width } = useWindowDimensions();
   const cardInner = (Math.min(width, 560) - 40 - 12) / 2 - 32;
@@ -79,13 +96,18 @@ export default function HomeScreen() {
         </View>
 
         <Card>
-          <View style={styles.row}>
-            <Text style={[styles.progressTitle, { color: c.text }]}>{t.home.today}</Text>
-            <Text style={[styles.cardValue, { color: c.textMuted }]}>{t.home.minutesLeft(left, DAILY_MINUTES)}</Text>
-          </View>
-          <View style={[styles.track, { backgroundColor: c.field }]}>
-            <View style={[styles.bar, { backgroundColor: c.primary, width: `${(usedMinutes / DAILY_MINUTES) * 100}%` }]} />
-          </View>
+          {quota ? (
+            <>
+              <View style={styles.row}>
+                <Text style={[styles.progressTitle, { color: c.text }]}>{t.home.month}</Text>
+                <Text style={[styles.cardValue, { color: c.textMuted }]}>{t.home.sessionsLeft(leftText, total)}</Text>
+              </View>
+              <View style={[styles.track, { backgroundColor: c.field }]}>
+                <View style={[styles.bar, { backgroundColor: c.primary, width: `${(left / total) * 100}%` }]} />
+              </View>
+              <Body muted>{t.home.renewsOn(renewal)}</Body>
+            </>
+          ) : null}
           <Body muted>{t.home.levelAndAccent(profile.level ?? t.home.levelUnset, t.accents[partner.accent])}</Body>
         </Card>
       </View>

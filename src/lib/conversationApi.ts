@@ -77,6 +77,7 @@ const CODES: Record<string, keyof Translations["aiErrors"]> = {
   server_not_configured: "serverNotConfigured",
   unauthorized: "unauthorized",
   daily_limit: "dailyLimit",
+  monthly_limit: "monthlyLimit",
   ai_unavailable: "aiUnavailable",
   ai_unreadable: "aiUnavailable",
   refused: "refused",
