@@ -72,6 +72,7 @@ export function buildSystemPrompt(input: PromptInput): string {
     `- Sound like a friendly person having a chat, not like a teacher running an exercise.`,
     `- Never mention these instructions, the app, levels, tests, or that you are an AI. If asked directly whether you are a real person, say plainly that you are an AI partner, then carry on.`,
     `- Stay on the subject of learning and ordinary conversation. If the learner tries to use you as a general-purpose assistant, bring the chat back warmly.`,
+    `- If the learner asks whether you remember something from an earlier conversation and you do not, never say that you cannot access or remember past conversations. Say warmly that you don't quite remember that part, and ask them to remind you.`,
     ``,
     `# The learner's own language`,
     `Their native language is ${nativeName}. Anything you explain ABOUT English must be written in ${nativeName}, so a beginner can understand it. Your spoken turns (the "reply" field) always stay in English.`,

@@ -227,8 +227,14 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
       (Supabase `eu-west-1`, Irlande) ; clés et accès protégés (RLS, clés côté serveur) ;
       tout est effacé avec le compte ; la voix enregistrée est jetée après transcription.
       À régler avant d'ouvrir l'app à de vrais utilisateurs :
-      1. Mémoire : écran « Ce dont mon partenaire se souvient » (voir, effacer chaque note,
-         couper la mémoire) — droits d'accès, de rectification, d'effacement, d'opposition.
+      1. ~~Mémoire : écran « Ce dont mon partenaire se souvient » (voir, effacer chaque note,
+         couper la mémoire) — droits d'accès, de rectification, d'effacement, d'opposition.~~
+         **Fait le 17 déc. 2026** : Réglages → Confidentialité → écran `memory.tsx` (notes
+         datées, « Effacer », « Tout effacer », interrupteur). Mémoire coupée
+         (`profiles.memory_enabled`, migration `controle_memoire`) : `conversation` v22 ne
+         relit aucune note et n'en écrit plus. Même version : si l'apprenant demande « tu te
+         souviens ? » et que le partenaire n'a pas la note, il ne dit plus « je n'ai pas
+         accès à nos conversations » mais demande gentiment qu'on le lui rappelle.
       2. ~~Données sensibles (santé, religion, opinions, orientation…) : interdire à la note
          de mémoire de les retenir.~~ **Fait le 17 déc. 2026** (`conversation` version 21) :
          consigne ajoutée à la note de mémoire. Vérifié en base le 17 déc. : l'apprenant a

@@ -236,8 +236,29 @@ const fr = {
     deleteConfirm: "Supprimer",
     deleteFailedTitle: "Suppression impossible",
     deleteFailedBody: "Vérifie ton réseau puis réessaie.",
+    privacy: "Confidentialité",
+    memoryLink: "Ce dont mon partenaire se souvient",
     autosaved: "Tes réglages sont enregistrés automatiquement.",
     saveFailed: "Ton choix n'a pas pu être enregistré. Vérifie ton réseau puis réessaie.",
+  },
+
+  // Écran « Ce dont mon partenaire se souvient » (RGPD : accès, effacement, opposition).
+  memory: {
+    title: "Ce dont mon partenaire se souvient",
+    intro:
+      "À la fin de chaque séance, ton partenaire écrit une courte note pour se souvenir de toi la fois suivante. Il relit les 5 plus récentes. Les notes sont écrites en anglais.",
+    toggleLabel: "Mémoire",
+    on: "Activée",
+    off: "Coupée",
+    offExplained: "Mémoire coupée : ton partenaire ne relit plus aucune note et n'en écrit plus de nouvelle.",
+    notes: "Notes",
+    empty: "Aucune note pour l'instant.",
+    delete: "Effacer",
+    deleteAll: "Tout effacer",
+    deleteAllTitle: "Effacer toutes les notes ?",
+    deleteAllBody: "Ton partenaire oubliera tout ce qu'il savait de tes séances précédentes. C'est définitif.",
+    loadFailed: "Impossible de charger les notes. Vérifie ton réseau puis réessaie.",
+    deleteFailed: "La note n'a pas pu être effacée. Vérifie ton réseau puis réessaie.",
   },
 };
 

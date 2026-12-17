@@ -26,6 +26,9 @@ export type Profile = {
   levelSource: "test" | "declare" | null;
   voiceSpeed: VoiceSpeed;
   defaultInput: InputMode;
+  // Le partenaire garde une courte note de chaque séance pour s'en souvenir ensuite.
+  // L'apprenant peut la couper (écran « mémoire », RGPD).
+  memoryEnabled: boolean;
 };
 
 // `topics`/`words` : le bilan produit par l'IA (voir `getSessionRecap`), vide tant qu'il
@@ -47,6 +50,7 @@ const defaultProfile: Profile = {
   levelSource: null,
   voiceSpeed: "normale",
   defaultInput: "voix",
+  memoryEnabled: true,
 };
 
 // Ligne de la table `profiles` (supabase/migrations).
@@ -62,11 +66,12 @@ type ProfileRow = {
   level_source: "test" | "declare" | null;
   voice_speed: VoiceSpeed;
   default_input: InputMode;
+  memory_enabled: boolean;
   onboarded_at: string | null;
 };
 
 const COLUMNS =
-  "native_language, partner_id, accent, goal, goal_note, level, level_source, voice_speed, default_input, onboarded_at";
+  "native_language, partner_id, accent, goal, goal_note, level, level_source, voice_speed, default_input, memory_enabled, onboarded_at";
 
 function fromRow(row: ProfileRow): Profile {
   return {
@@ -78,6 +83,7 @@ function fromRow(row: ProfileRow): Profile {
     levelSource: row.level_source,
     voiceSpeed: row.voice_speed,
     defaultInput: row.default_input,
+    memoryEnabled: row.memory_enabled,
   };
 }
 
@@ -94,6 +100,7 @@ function toRow(patch: Partial<Profile>): Partial<ProfileRow> {
   if (patch.levelSource !== undefined) row.level_source = patch.levelSource;
   if (patch.voiceSpeed !== undefined) row.voice_speed = patch.voiceSpeed;
   if (patch.defaultInput !== undefined) row.default_input = patch.defaultInput;
+  if (patch.memoryEnabled !== undefined) row.memory_enabled = patch.memoryEnabled;
   return row;
 }
 

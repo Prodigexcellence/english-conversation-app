@@ -83,6 +83,7 @@ function RootStack() {
         <Stack.Screen name="home" />
         <Stack.Screen name="summary" />
         <Stack.Screen name="settings" />
+        <Stack.Screen name="memory" />
       </Stack.Protected>
     </Stack>
   );

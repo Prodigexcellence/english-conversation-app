@@ -91,6 +91,9 @@ export default function SettingsScreen() {
         onChange={(defaultInput) => update({ defaultInput })}
       />
 
+      <Label>{t.settings.privacy}</Label>
+      <Option title={t.settings.memoryLink} onPress={() => router.push("/memory")} />
+
       <Label>{t.settings.account}</Label>
       <Card>
         <Button title={t.settings.logout} variant="secondary" onPress={logout} />

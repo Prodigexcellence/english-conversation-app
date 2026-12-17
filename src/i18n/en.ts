@@ -214,8 +214,28 @@ const en: Translations = {
     deleteConfirm: "Delete",
     deleteFailedTitle: "Could not delete",
     deleteFailedBody: "Check your connection and try again.",
+    privacy: "Privacy",
+    memoryLink: "What my partner remembers",
     autosaved: "Your settings are saved automatically.",
     saveFailed: "Your choice could not be saved. Check your connection and try again.",
+  },
+
+  memory: {
+    title: "What my partner remembers",
+    intro:
+      "At the end of each session, your partner writes a short note to remember you next time. They read the 5 most recent ones. Notes are written in English.",
+    toggleLabel: "Memory",
+    on: "On",
+    off: "Off",
+    offExplained: "Memory off: your partner no longer reads any note and doesn't write new ones.",
+    notes: "Notes",
+    empty: "No notes yet.",
+    delete: "Delete",
+    deleteAll: "Delete all",
+    deleteAllTitle: "Delete all notes?",
+    deleteAllBody: "Your partner will forget everything they knew about your previous sessions. This can't be undone.",
+    loadFailed: "Couldn't load the notes. Check your connection and try again.",
+    deleteFailed: "The note couldn't be deleted. Check your connection and try again.",
   },
 };
 

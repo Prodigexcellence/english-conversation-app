@@ -189,6 +189,9 @@ async function summarizeSession(
   userId: string,
   sessionId: string,
   nativeLanguage: string | null,
+  // Mémoire coupée par l'apprenant (RGPD, droit d'opposition) : le bilan est fait, mais
+  // aucune note n'est gardée pour les séances suivantes.
+  memoryEnabled = true,
 ): Promise<{ topics: string[]; words: SummaryWord[]; memo: string } | null> {
   const history = await recentMessages(db, sessionId);
   if (!history.some((m) => m.role === "user")) {
@@ -218,7 +221,7 @@ async function summarizeSession(
     | null;
   const topics = isStringArray(raw?.topics) ? raw.topics.slice(0, 5) : [];
   const words = Array.isArray(raw?.words) ? raw.words.filter(isSummaryWord).slice(0, 6) : [];
-  const memo = typeof raw?.memo === "string" ? raw.memo.trim().slice(0, 1500) : "";
+  const memo = memoryEnabled && typeof raw?.memo === "string" ? raw.memo.trim().slice(0, 1500) : "";
 
   await db.from("sessions").update({ summary: JSON.stringify({ topics, words }), memo }).eq("id", sessionId);
   return { topics, words, memo };
@@ -312,7 +315,7 @@ Deno.serve(async (req) => {
     const { data: session } = await db.from("sessions").select("id").eq("id", sessionId).maybeSingle();
     if (!session) return fail(404, "session_not_found");
 
-    const { data: profile } = await db.from("profiles").select("native_language").eq("id", userId).single();
+    const { data: profile } = await db.from("profiles").select("native_language, memory_enabled").eq("id", userId).single();
     let recap;
     try {
       recap = await summarizeSession(
@@ -322,6 +325,7 @@ Deno.serve(async (req) => {
         userId,
         sessionId,
         profile?.native_language ?? null,
+        profile?.memory_enabled ?? true,
       );
     } catch (e) {
       console.error("bilan impossible", e instanceof Error ? e.message : e);
@@ -344,7 +348,7 @@ Deno.serve(async (req) => {
   const today = new Date().toISOString().slice(0, 10);
   const [{ data: usage }, { data: profile, error: profileError }, { data: existing }, quota] = await Promise.all([
     db.from("usage_daily").select("tokens_in, tokens_out").eq("user_id", userId).eq("day", today).maybeSingle(),
-    db.from("profiles").select("native_language, partner_id, level, goal, goal_note").eq("id", userId).single(),
+    db.from("profiles").select("native_language, partner_id, level, goal, goal_note, memory_enabled").eq("id", userId).single(),
     requestedSession
       ? db.from("sessions").select("id, ended_at, started_at, topic").eq("id", requestedSession).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -397,8 +401,10 @@ Deno.serve(async (req) => {
 
   // ── Mémoire des séances précédentes, et historique de celle-ci ───────────────
   // Une nouvelle séance n'a pas encore d'historique : rien à relire.
+  // Mémoire coupée par l'apprenant : aucune note relue (ni anciennes ouvertures).
+  const memoryEnabled = profile.memory_enabled !== false;
   const [past, history] = await Promise.all([
-    mode === "conversation" ? loadMemories(db, sessionId, sessionStart) : Promise.resolve([]),
+    mode === "conversation" && memoryEnabled ? loadMemories(db, sessionId, sessionStart) : Promise.resolve([]),
     isNewSession ? Promise.resolve([]) : recentMessages(db, sessionId),
   ]);
   const learnerTurns = history.filter((m) => m.role === "user").length;
