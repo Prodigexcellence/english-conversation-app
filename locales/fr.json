@@ -1,0 +1,5 @@
+{
+  "ios": {
+    "NSMicrophoneUsageDescription": "New Language utilise le micro pour que tu puisses répondre à voix haute à ton partenaire de conversation. Ton enregistrement est transformé en texte, puis effacé."
+  }
+}
