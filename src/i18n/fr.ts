@@ -174,6 +174,8 @@ const fr = {
 
   conversation: {
     statusIdle: "à toi de parler",
+    // Exigé par OpenAI : dire clairement que la voix est générée par une IA.
+    aiDisclosure: "Partenaire et voix générés par IA",
     statusListening: "t'écoute…",
     statusThinking: "réfléchit…",
     statusSpeaking: "parle…",

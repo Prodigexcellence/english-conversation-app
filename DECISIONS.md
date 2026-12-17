@@ -229,8 +229,10 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
       À régler avant d'ouvrir l'app à de vrais utilisateurs :
       1. Mémoire : écran « Ce dont mon partenaire se souvient » (voir, effacer chaque note,
          couper la mémoire) — droits d'accès, de rectification, d'effacement, d'opposition.
-      2. Données sensibles (santé, religion, opinions, orientation…) : interdire à la note
-         de mémoire de les retenir.
+      2. ~~Données sensibles (santé, religion, opinions, orientation…) : interdire à la note
+         de mémoire de les retenir.~~ **Fait le 17 déc. 2026** (`conversation` version 21) :
+         consigne ajoutée à la note de mémoire. Les notes déjà écrites avant restent en base
+         (seules les 5 dernières servent) ; l'écran « mémoire » (point 1) permettra de les effacer.
       3. Durées de conservation : aujourd'hui tout est gardé sans limite (messages, notes).
          Fixer une durée et effacer automatiquement au-delà.
       4. Export de ses données (droit à la portabilité).
@@ -239,8 +241,10 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
       6. Accords de sous-traitance (DPA) avec Anthropic, OpenAI et Supabase, et transferts
          vers les États-Unis (Anthropic, OpenAI) couverts par ces accords.
       7. Âge minimum (le RGPD fixe 13 à 16 ans selon le pays pour consentir seul).
-      8. Voix naturelles : dire clairement à l'utilisateur que la voix du partenaire est
-         générée par une IA (exigé par les conditions d'utilisation d'OpenAI).
+      8. ~~Voix naturelles : dire clairement à l'utilisateur que la voix du partenaire est
+         générée par une IA (exigé par les conditions d'utilisation d'OpenAI).~~ **Fait le
+         17 déc. 2026** : « Partenaire et voix générés par IA » sous le nom du partenaire,
+         sur l'écran de conversation (test de niveau compris), traduit.
       9. Accès humain aux conversations : aujourd'hui, le propriétaire du projet (tableau
          de bord Supabase) et Claude Code (connecteur Supabase avec droits administrateur)
          peuvent lire toutes les conversations. Avant le lancement : limiter cet accès au

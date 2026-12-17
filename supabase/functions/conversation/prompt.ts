@@ -206,6 +206,8 @@ export function buildKickoff(angle: string, previousOpenings: string[]): string 
 // Les sujets et les mots sont dans la langue maternelle de l'apprenant — ce sont des
 // repères pour s'y retrouver après coup, pas une pratique de l'anglais en soi. Le même
 // appel écrit la note de mémoire (`memo`) que le partenaire relira aux séances suivantes.
+// RGPD (17 déc. 2026) : la note ne retient jamais de données sensibles (article 9 :
+// santé, religion, opinions, orientation…), même si l'apprenant en a parlé.
 export function buildSummaryPrompt(nativeLanguage: string | null): string {
   const nativeName = nativeLanguageName(nativeLanguage);
   return [
@@ -226,6 +228,11 @@ export function buildSummaryPrompt(nativeLanguage: string | null): string {
     `  learner said about themselves (work, family, plans, tastes, events coming up), what`,
     `  was talked about and which questions the partner already asked. Mention a recurring`,
     `  mistake only if there clearly was one. Facts only, no advice, no greeting.`,
+    `- The memo must NEVER contain sensitive personal information, even if the learner shared`,
+    `  it: health (physical or mental, including pregnancy, illness, treatment), religion or`,
+    `  beliefs, political opinions, sexual orientation or sex life, racial or ethnic origin,`,
+    `  trade-union membership, criminal matters, or precise financial details. Leave such`,
+    `  things out entirely, without hinting at them; keep only neutral facts.`,
     `- Never invent a topic, a word or a fact that has no basis in the conversation shown.`,
   ].join("\n");
 }

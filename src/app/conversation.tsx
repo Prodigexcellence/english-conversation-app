@@ -298,6 +298,7 @@ export default function ConversationScreen() {
                 {partner.name}
               </Text>
               <Text style={s.status}>{statusLabel(t, phase)}</Text>
+              <Text style={s.disclosure}>{t.conversation.aiDisclosure}</Text>
             </View>
             {mode === "conversation" ? (
               <Pressable
@@ -440,6 +441,7 @@ function makeStyles(c: Colors) {
     header: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 8, paddingBottom: 6 },
     name: { fontFamily: fonts.semibold, fontSize: 22, color: c.text },
     status: { fontFamily: fonts.regular, fontSize: 14, color: c.textMuted },
+    disclosure: { fontFamily: fonts.regular, fontSize: 12, color: c.textMuted, opacity: 0.8 },
     endButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderRadius: 22, backgroundColor: c.aiBubble },
     endText: { fontFamily: fonts.semibold, fontSize: 15, color: c.primary },
     pressed: { opacity: 0.55 },

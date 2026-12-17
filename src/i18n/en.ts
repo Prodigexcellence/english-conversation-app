@@ -156,6 +156,7 @@ const en: Translations = {
   },
 
   conversation: {
+    aiDisclosure: "AI partner with an AI-generated voice",
     statusIdle: "your turn",
     statusListening: "listening…",
     statusThinking: "thinking…",
