@@ -65,6 +65,7 @@ export default function SettingsScreen() {
           }
         />
       ))}
+      <Body muted>{t.settings.aiDisclosure}</Body>
 
       <Label>{t.settings.myLevel}</Label>
       <Chips options={LEVELS} value={profile.level} onChange={(level) => update({ level, levelSource: "declare" })} />

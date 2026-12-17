@@ -174,8 +174,6 @@ const fr = {
 
   conversation: {
     statusIdle: "à toi de parler",
-    // Exigé par OpenAI : dire clairement que la voix est générée par une IA.
-    aiDisclosure: "Partenaire et voix générés par IA",
     statusListening: "t'écoute…",
     statusThinking: "réfléchit…",
     statusSpeaking: "parle…",
@@ -219,6 +217,8 @@ const fr = {
     language: "Langue de l'application",
     partner: "Partenaire de conversation",
     accentSubtitle: (accent: string) => `Accent ${accent}`,
+    // Exigé par OpenAI : dire clairement que la voix est générée par une IA.
+    aiDisclosure: "Tes partenaires sont des IA : leurs réponses et leurs voix sont générées par intelligence artificielle.",
     myLevel: "Mon niveau",
     voiceSpeed: "Vitesse de la voix",
     speedSlow: "Lente",
