@@ -240,14 +240,26 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
          consigne ajoutée à la note de mémoire. Vérifié en base le 17 déc. : l'apprenant a
          dit « I'm Christian », la note de la séance n'en garde aucune trace. Les notes déjà écrites avant restent en base
          (seules les 5 dernières servent) ; l'écran « mémoire » (point 1) permettra de les effacer.
-      3. Durées de conservation : aujourd'hui tout est gardé sans limite (messages, notes).
-         Fixer une durée et effacer automatiquement au-delà.
-      4. Export de ses données (droit à la portabilité).
+      3. ~~Durées de conservation.~~ **Fait le 17 déc. 2026** (décisions de la personne) :
+         le texte des conversations (`messages`) est effacé au bout de **90 jours** par une
+         tâche planifiée chaque nuit (pg_cron `effacer-conversations-90-jours`, 3 h 17 UTC,
+         migration `conservation_90_jours`). Bilans, corrections et notes de mémoire restent
+         jusqu'à ce que la personne les efface ou supprime son compte. Comptes inactifs :
+         **jamais** supprimés automatiquement. Indiqué dans les Réglages ; à reprendre dans
+         la politique de confidentialité.
+      4. ~~Export de ses données (droit à la portabilité).~~ **Fait le 17 déc. 2026** :
+         Réglages → Confidentialité → « Exporter mes données » : un fichier JSON (compte,
+         profil, séances avec bilans et notes, messages, consommation) partagé par la feuille
+         de partage du téléphone (`src/lib/exportData.ts`, `expo-sharing`).
       5. Politique de confidentialité + information claire à l'inscription (quelles données,
          pourquoi, combien de temps, chez qui : Supabase, Anthropic, OpenAI).
       6. Accords de sous-traitance (DPA) avec Anthropic, OpenAI et Supabase, et transferts
          vers les États-Unis (Anthropic, OpenAI) couverts par ces accords.
-      7. Âge minimum (le RGPD fixe 13 à 16 ans selon le pays pour consentir seul).
+      7. ~~Âge minimum.~~ **Fait le 17 déc. 2026** : **18 ans** (décision de la personne :
+         pas d'accord parental à gérer, aucun pays concerné). Case « J'ai 18 ans ou plus »
+         obligatoire à l'inscription ; la date de la déclaration est gardée dans le compte
+         (`adult_confirmed_at`, métadonnées Supabase Auth). À reprendre dans la politique de
+         confidentialité et sur la fiche App Store (classement d'âge).
       8. ~~Voix naturelles : dire clairement à l'utilisateur que la voix du partenaire est
          générée par une IA (exigé par les conditions d'utilisation d'OpenAI).~~ **Fait le
          17 déc. 2026** : mention dans les Réglages, sous le choix du partenaire (« Tes

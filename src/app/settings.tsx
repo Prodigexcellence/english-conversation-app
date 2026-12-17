@@ -1,10 +1,12 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
+import { useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 
 import { BackButton, Body, Button, Card, Chips, Label, Option, Screen, Title } from "@/components/ui";
 import { partners } from "@/data/partners";
 import { type Language, LANGUAGE_NAMES, useI18n } from "@/i18n";
+import { exportMyData } from "@/lib/exportData";
 import { type Level, useProfile } from "@/state/profile";
 
 const LEVELS = (["A1", "A2", "B1", "B2", "C1", "C2"] as Level[]).map((l) => ({ value: l, label: l }));
@@ -24,6 +26,20 @@ export default function SettingsScreen() {
   const logout = () => {
     if (router.canDismiss()) router.dismissAll();
     void signOut();
+  };
+
+  // Droit d'accès et à la portabilité (RGPD) : toutes ses données dans un fichier.
+  const [exporting, setExporting] = useState(false);
+  const exportData = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      await exportMyData(t.settings.exportData);
+    } catch {
+      Alert.alert(t.settings.exportFailedTitle, t.settings.deleteFailedBody);
+    } finally {
+      setExporting(false);
+    }
   };
 
   const deleteAccount = () =>
@@ -93,6 +109,12 @@ export default function SettingsScreen() {
 
       <Label>{t.settings.privacy}</Label>
       <Option title={t.settings.memoryLink} onPress={() => router.push("/memory")} />
+      <Option
+        title={t.settings.exportData}
+        subtitle={exporting ? t.settings.exportBusy : t.settings.exportSubtitle}
+        onPress={exportData}
+      />
+      <Body muted>{t.settings.retention}</Body>
 
       <Label>{t.settings.account}</Label>
       <Card>

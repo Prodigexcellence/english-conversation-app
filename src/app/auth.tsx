@@ -30,6 +30,8 @@ export default function AuthScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
+  // Âge minimum : 18 ans (décision du 17 déc. 2026, DECISIONS.md, RGPD point 7).
+  const [adult, setAdult] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
@@ -76,8 +78,17 @@ export default function AuthScreen() {
 
   const signup = () => {
     if (!checkEmail() || !checkPassword()) return;
+    if (!adult) {
+      setError(t.auth.adultRequired);
+      return;
+    }
     run(async () => {
-      const { data, error } = await supabase.auth.signUp({ email: cleanEmail, password });
+      // La date de la déclaration est gardée avec le compte (preuve de la vérification).
+      const { data, error } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: { data: { adult_confirmed_at: new Date().toISOString() } },
+      });
       if (error) throw error;
       // Adresse déjà inscrite et confirmée : Supabase ne le dit pas par une erreur, par prudence.
       if (data.user && data.user.identities?.length === 0) {
@@ -238,6 +249,21 @@ export default function AuthScreen() {
         />
         {emailField}
         {passwordField(t.auth.passwordLabel, action.onPress)}
+        {mode === "signup" ? (
+          <Pressable
+            onPress={() => setAdult((v) => !v)}
+            disabled={busy}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: adult }}
+            style={styles.check}
+            hitSlop={6}
+          >
+            <View style={[styles.box, { borderColor: c.text, backgroundColor: adult ? c.text : "transparent" }]}>
+              {adult ? <Text style={[styles.tick, { color: c.background }]}>✓</Text> : null}
+            </View>
+            <Text style={[styles.checkLabel, { color: c.text }]}>{t.auth.adultCheckbox}</Text>
+          </Pressable>
+        ) : null}
         {mode === "login" ? link(t.auth.forgotLink, () => go("forgot")) : null}
       </>
     );
@@ -304,4 +330,8 @@ const styles = StyleSheet.create({
   code: { fontSize: 22, letterSpacing: 6, textAlign: "center" },
   link: { fontFamily: fonts.medium, fontSize: 15, textDecorationLine: "underline", minHeight: 44, textAlignVertical: "center" },
   error: { fontFamily: fonts.medium, fontSize: 15 },
+  check: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 },
+  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  tick: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 18 },
+  checkLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 15 },
 });
