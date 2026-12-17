@@ -1,12 +1,13 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { Alert, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { BackButton, Body, Button, Card, Chips, Label, Option, Screen, Title } from "@/components/ui";
 import { partners } from "@/data/partners";
 import { type Language, LANGUAGE_NAMES, useI18n } from "@/i18n";
 import { exportMyData } from "@/lib/exportData";
+import { fonts, useColors } from "@/theme";
 import { type Level, useProfile } from "@/state/profile";
 
 const LEVELS = (["A1", "A2", "B1", "B2", "C1", "C2"] as Level[]).map((l) => ({ value: l, label: l }));
@@ -16,6 +17,41 @@ const LANGUAGE_OPTIONS = (Object.keys(LANGUAGE_NAMES) as Language[]).map((code) 
   value: code,
   label: LANGUAGE_NAMES[code],
 }));
+
+// Prénom ou nom, enregistré quand on quitte le champ. Non contrôlé : `key` le remet à
+// jour quand le profil arrive de la base.
+function NameField({
+  label,
+  value,
+  kind,
+  onSave,
+}: {
+  label: string;
+  value: string;
+  kind: "givenName" | "familyName";
+  onSave: (v: string) => void;
+}) {
+  const c = useColors();
+  return (
+    <View style={styles.nameField}>
+      <Text style={[styles.nameLabel, { color: c.textMuted }]}>{label}</Text>
+      <TextInput
+        key={value}
+        defaultValue={value}
+        onEndEditing={(e) => {
+          const next = e.nativeEvent.text.trim();
+          if (next && next !== value) onSave(next);
+        }}
+        style={[styles.nameInput, { backgroundColor: c.surface, borderColor: c.border, color: c.text }]}
+        autoCapitalize="words"
+        autoComplete={kind === "givenName" ? "given-name" : "family-name"}
+        textContentType={kind}
+        maxLength={100}
+        accessibilityLabel={label}
+      />
+    </View>
+  );
+}
 
 // E9 — Réglages
 export default function SettingsScreen() {
@@ -117,6 +153,20 @@ export default function SettingsScreen() {
       <Body muted>{t.settings.retention}</Body>
 
       <Label>{t.settings.account}</Label>
+      <View style={styles.names}>
+        <NameField
+          label={t.auth.firstNameLabel}
+          value={profile.firstName}
+          kind="givenName"
+          onSave={(firstName) => update({ firstName })}
+        />
+        <NameField
+          label={t.auth.lastNameLabel}
+          value={profile.lastName}
+          kind="familyName"
+          onSave={(lastName) => update({ lastName })}
+        />
+      </View>
       <Card>
         <Button title={t.settings.logout} variant="secondary" onPress={logout} />
         <Button title={t.settings.deleteAccount} variant="danger" onPress={deleteAccount} />
@@ -131,4 +181,8 @@ const styles = StyleSheet.create({
   top: { paddingTop: 8 },
   thumb: { width: 48, height: 48, borderRadius: 24, overflow: "hidden" },
   bottom: { height: 24 },
+  names: { flexDirection: "row", gap: 12 },
+  nameField: { flex: 1, gap: 6 },
+  nameLabel: { fontFamily: fonts.medium, fontSize: 14 },
+  nameInput: { minHeight: 48, borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 16 },
 });

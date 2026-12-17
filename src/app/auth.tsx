@@ -27,6 +27,8 @@ export default function AuthScreen() {
   const { setRecovering } = useAuth();
   const params = useLocalSearchParams<{ mode?: Mode }>();
   const [mode, setMode] = useState<Mode>(params.mode === "login" ? "login" : "signup");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -77,6 +79,10 @@ export default function AuthScreen() {
   };
 
   const signup = () => {
+    if (!firstName.trim() || !lastName.trim()) {
+      setError(t.auth.missingName);
+      return;
+    }
     if (!checkEmail() || !checkPassword()) return;
     if (!adult) {
       setError(t.auth.adultRequired);
@@ -87,7 +93,14 @@ export default function AuthScreen() {
       const { data, error } = await supabase.auth.signUp({
         email: cleanEmail,
         password,
-        options: { data: { adult_confirmed_at: new Date().toISOString() } },
+        // Prénom et nom : recopiés dans `profiles` par le déclencheur `handle_new_user`.
+        options: {
+          data: {
+            first_name: firstName.trim(),
+            last_name: lastName.trim(),
+            adult_confirmed_at: new Date().toISOString(),
+          },
+        },
       });
       if (error) throw error;
       // Adresse déjà inscrite et confirmée : Supabase ne le dit pas par une erreur, par prudence.
@@ -162,6 +175,23 @@ export default function AuthScreen() {
   };
 
   const input = [styles.input, { backgroundColor: c.surface, borderColor: c.border, color: c.text }];
+
+  const nameField = (label: string, value: string, onChange: (v: string) => void, kind: "givenName" | "familyName") => (
+    <View style={[styles.field, styles.half]}>
+      <Text style={[styles.label, { color: c.textMuted }]}>{label}</Text>
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        style={input}
+        autoCapitalize="words"
+        autoComplete={kind === "givenName" ? "given-name" : "family-name"}
+        textContentType={kind}
+        maxLength={100}
+        accessibilityLabel={label}
+        editable={!busy}
+      />
+    </View>
+  );
 
   const emailField = (
     <View style={styles.field}>
@@ -247,6 +277,12 @@ export default function AuthScreen() {
           value={mode}
           onChange={(m) => go(m)}
         />
+        {mode === "signup" ? (
+          <View style={styles.row}>
+            {nameField(t.auth.firstNameLabel, firstName, setFirstName, "givenName")}
+            {nameField(t.auth.lastNameLabel, lastName, setLastName, "familyName")}
+          </View>
+        ) : null}
         {emailField}
         {passwordField(t.auth.passwordLabel, action.onPress)}
         {mode === "signup" ? (
@@ -330,6 +366,8 @@ const styles = StyleSheet.create({
   code: { fontSize: 22, letterSpacing: 6, textAlign: "center" },
   link: { fontFamily: fonts.medium, fontSize: 15, textDecorationLine: "underline", minHeight: 44, textAlignVertical: "center" },
   error: { fontFamily: fonts.medium, fontSize: 15 },
+  row: { flexDirection: "row", gap: 12 },
+  half: { flex: 1 },
   check: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 },
   box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   tick: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 18 },

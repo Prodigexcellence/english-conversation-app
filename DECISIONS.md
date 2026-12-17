@@ -251,6 +251,11 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
          Réglages → Confidentialité → « Exporter mes données » : un fichier JSON (compte,
          profil, séances avec bilans et notes, messages, consommation) partagé par la feuille
          de partage du téléphone (`src/lib/exportData.ts`, `expo-sharing`).
+      - **Prénom et nom** demandés à l'inscription (décision du 17 déc. 2026), obligatoires,
+        modifiables dans Réglages → Compte. Colonnes `profiles.first_name` / `last_name`
+        (migration `nom_prenom`), recopiées depuis les métadonnées d'inscription par
+        `handle_new_user`. Jamais envoyés à Claude ni à OpenAI. Inclus dans l'export, effacés
+        avec le compte. À citer dans la politique de confidentialité.
       5. Politique de confidentialité + information claire à l'inscription (quelles données,
          pourquoi, combien de temps, chez qui : Supabase, Anthropic, OpenAI).
       6. Accords de sous-traitance (DPA) avec Anthropic, OpenAI et Supabase, et transferts

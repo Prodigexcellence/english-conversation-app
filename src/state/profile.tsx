@@ -29,6 +29,9 @@ export type Profile = {
   // Le partenaire garde une courte note de chaque séance pour s'en souvenir ensuite.
   // L'apprenant peut la couper (écran « mémoire », RGPD).
   memoryEnabled: boolean;
+  // Demandés à l'inscription, modifiables dans les Réglages. Jamais envoyés à l'IA.
+  firstName: string;
+  lastName: string;
 };
 
 // `topics`/`words` : le bilan produit par l'IA (voir `getSessionRecap`), vide tant qu'il
@@ -51,6 +54,8 @@ const defaultProfile: Profile = {
   voiceSpeed: "normale",
   defaultInput: "voix",
   memoryEnabled: true,
+  firstName: "",
+  lastName: "",
 };
 
 // Ligne de la table `profiles` (supabase/migrations).
@@ -67,11 +72,13 @@ type ProfileRow = {
   voice_speed: VoiceSpeed;
   default_input: InputMode;
   memory_enabled: boolean;
+  first_name: string;
+  last_name: string;
   onboarded_at: string | null;
 };
 
 const COLUMNS =
-  "native_language, partner_id, accent, goal, goal_note, level, level_source, voice_speed, default_input, memory_enabled, onboarded_at";
+  "native_language, partner_id, accent, goal, goal_note, level, level_source, voice_speed, default_input, memory_enabled, first_name, last_name, onboarded_at";
 
 function fromRow(row: ProfileRow): Profile {
   return {
@@ -84,6 +91,8 @@ function fromRow(row: ProfileRow): Profile {
     voiceSpeed: row.voice_speed,
     defaultInput: row.default_input,
     memoryEnabled: row.memory_enabled,
+    firstName: row.first_name ?? "",
+    lastName: row.last_name ?? "",
   };
 }
 
@@ -101,6 +110,8 @@ function toRow(patch: Partial<Profile>): Partial<ProfileRow> {
   if (patch.voiceSpeed !== undefined) row.voice_speed = patch.voiceSpeed;
   if (patch.defaultInput !== undefined) row.default_input = patch.defaultInput;
   if (patch.memoryEnabled !== undefined) row.memory_enabled = patch.memoryEnabled;
+  if (patch.firstName !== undefined) row.first_name = patch.firstName.trim().slice(0, 100);
+  if (patch.lastName !== undefined) row.last_name = patch.lastName.trim().slice(0, 100);
   return row;
 }
 
