@@ -255,6 +255,19 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
          strict nécessaire (plus de connexion à la base de production avec des droits
          complets, sauf pour une maintenance précise), et le dire dans la politique de
          confidentialité (qui peut accéder aux conversations, et pourquoi).
+         **Plan décidé le 17 déc. 2026**, en trois temps :
+         a. **Dès maintenant** : règle écrite dans `AGENTS.md` — Claude ne lit jamais le
+            contenu des conversations, des notes de mémoire ni des bilans sans une demande
+            explicite de la personne, pour une vérification précise ; il s'en tient sinon aux
+            chiffres (nombres, durées, journaux techniques).
+         b. **Avant les premiers vrais utilisateurs** : deux projets Supabase. Un projet de
+            **développement** avec des données de test, le seul auquel le connecteur Supabase
+            de Claude reste branché ; un projet de **production** pour les vrais utilisateurs,
+            débranché du connecteur. Les fonctions serveur et la base de production sont
+            mises à jour par GitHub (déploiement automatique depuis la branche principale),
+            plus par Claude directement.
+         c. **Côté propriétaire** : double authentification sur les comptes Supabase, GitHub et
+            Expo ; personne d'autre dans l'équipe Supabase de production.
       Un avis juridique reste conseillé avant la sortie publique.
 - [ ] Nom de domaine (pour les e-mails, avant la sortie).
 - [x] ~~Message de permission micro iOS~~ — **préparé le 12 déc. 2026** : texte dans
