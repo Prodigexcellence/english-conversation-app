@@ -1,6 +1,6 @@
 import { useColorScheme } from "react-native";
 
-// Charte validée le 6 novembre 2026 : bleu, gris, bleu clair ; police Lexend.
+// Charte validée le 6 novembre 2026 : bleu, gris, bleu clair ; police Lexend, remplacée par DM Sans le 20 déc. 2026 (choix de la personne : plus douce et chaleureuse).
 // Bleu principal : le bleu maya clair du logo, le même en mode clair et sombre.
 // Texte blanc dessus, comme demandé (contraste faible : 2,1 pour 1).
 const LOGO_BLUE = "#8FB0FA";
@@ -38,9 +38,9 @@ const dark: typeof light = {
 export type Colors = typeof light;
 
 export const fonts = {
-  regular: "Lexend_400Regular",
-  medium: "Lexend_500Medium",
-  semibold: "Lexend_600SemiBold",
+  regular: "DMSans_400Regular",
+  medium: "DMSans_500Medium",
+  semibold: "DMSans_600SemiBold",
 };
 
 export function useColors(): Colors {

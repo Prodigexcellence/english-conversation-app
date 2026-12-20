@@ -1,4 +1,4 @@
-import { Lexend_400Regular, Lexend_500Medium, Lexend_600SemiBold, useFonts } from "@expo-google-fonts/lexend";
+import { DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, useFonts } from "@expo-google-fonts/dm-sans";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
@@ -12,7 +12,7 @@ import { ProfileProvider, useProfile } from "@/state/profile";
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [loaded, error] = useFonts({ Lexend_400Regular, Lexend_500Medium, Lexend_600SemiBold });
+  const [loaded, error] = useFonts({ DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold });
 
   if (!loaded && !error) {
     return null;

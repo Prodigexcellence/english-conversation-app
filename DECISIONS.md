@@ -495,6 +495,17 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
 
 ---
 
+### Police : DM Sans (20 déc. 2026)
+
+Lexend (charte du 6 nov.) remplacée par **DM Sans** (400, 500, 600) après comparaison de 6
+polices sur l'écran d'accueil (`docs/comparaison-polices.png`) : choix de la personne, plus
+douce et chaleureuse. Couvre les alphabets latins ; pour d'autres écritures (cyrillique,
+arabe, CJK), le système prend le relais : à revoir le jour où l'app les propose.
+Exigence posée le même jour : l'app doit être *excellente*, pas seulement fonctionnelle
+(règle ajoutée à `AGENTS.md`).
+
+---
+
 ## 6. Journal des versions de la consigne de l'IA
 
 Demandé par le cahier des charges (étape 5) : chaque changement de la consigne donnée au
