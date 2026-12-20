@@ -260,6 +260,14 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
          pourquoi, combien de temps, chez qui : Supabase, Anthropic, OpenAI).
       6. Accords de sous-traitance (DPA) avec Anthropic, OpenAI et Supabase, et transferts
          vers les États-Unis (Anthropic, OpenAI) couverts par ces accords.
+         **Anthropic : couvert (vérifié le 20 déc. 2026).** Le DPA est intégré par référence aux
+         conditions commerciales de l'API, sans signature séparée
+         (anthropic.com/legal/data-processing-addendum), avec les clauses contractuelles types
+         de l'UE (modules 2 et 3) ; contractant pour un client européen : Anthropic Ireland.
+         Console : conservation 30 jours (rétention zéro sur demande commerciale, non retenue),
+         routage d'inférence « mondial » gardé (seuls « mondial » et « États-Unis » existent,
+         pas d'Europe ; « États-Unis » coûte 10 % de plus sans gain RGPD), stockage aux
+         États-Unis. Restent OpenAI et Supabase.
       7. ~~Âge minimum.~~ **Fait le 17 déc. 2026** : **18 ans** (décision de la personne :
          pas d'accord parental à gérer, aucun pays concerné). Case « J'ai 18 ans ou plus »
          obligatoire à l'inscription ; la date de la déclaration est gardée dans le compte
