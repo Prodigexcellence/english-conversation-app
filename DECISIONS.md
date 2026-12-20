@@ -267,7 +267,12 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
          Console : conservation 30 jours (rétention zéro sur demande commerciale, non retenue),
          routage d'inférence « mondial » gardé (seuls « mondial » et « États-Unis » existent,
          pas d'Europe ; « États-Unis » coûte 10 % de plus sans gain RGPD), stockage aux
-         États-Unis. Restent OpenAI et Supabase.
+         États-Unis. **OpenAI : a priori couvert (20 déc. 2026, d'après les résultats de recherche ;
+         le site d'OpenAI n'est pas joignable depuis l'environnement de Claude Code).** Le DPA
+         est intégré à l'OpenAI Services Agreement ; contractant pour un client de l'EEE :
+         OpenAI Ireland Ltd ; transferts hors UE sur la base des clauses contractuelles types.
+         À faire par la personne : copie PDF datée de la page, et vérifier dans la console
+         OpenAI que le partage des données pour l'entraînement est désactivé. Reste Supabase.
       7. ~~Âge minimum.~~ **Fait le 17 déc. 2026** : **18 ans** (décision de la personne :
          pas d'accord parental à gérer, aucun pays concerné). Case « J'ai 18 ans ou plus »
          obligatoire à l'inscription ; la date de la déclaration est gardée dans le compte
