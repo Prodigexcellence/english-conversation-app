@@ -270,7 +270,9 @@ Défini dans `src/data/partners.ts`. L'accent détermine la voix et l'anglais de
          17 déc. 2026** : mention dans les Réglages, sous le choix du partenaire (« Tes
          partenaires sont des IA : leurs réponses et leurs voix sont générées par
          intelligence artificielle »), traduite. Choix de la personne : pas dans l'écran de
-         conversation. À reprendre aussi dans la politique de confidentialité et sur la fiche
+         conversation. **20 déc. 2026** : ajoutée aussi à l'inscription, sous la case des
+         18 ans (loi européenne sur l'IA, art. 50 : informer au plus tard à la première
+         interaction ; les Réglages seuls ne suffisaient pas). À reprendre aussi dans la politique de confidentialité et sur la fiche
          de l'App Store.
       9. Accès humain aux conversations : aujourd'hui, le propriétaire du projet (tableau
          de bord Supabase) et Claude Code (connecteur Supabase avec droits administrateur)
