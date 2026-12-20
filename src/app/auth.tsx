@@ -300,6 +300,8 @@ export default function AuthScreen() {
             <Text style={[styles.checkLabel, { color: c.text }]}>{t.auth.adultCheckbox}</Text>
           </Pressable>
         ) : null}
+        {/* Loi européenne sur l'IA (art. 50) : dire qu'on parle à une IA dès l'inscription. */}
+        {mode === "signup" ? <Body muted>{t.settings.aiDisclosure}</Body> : null}
         {mode === "login" ? link(t.auth.forgotLink, () => go("forgot")) : null}
       </>
     );
