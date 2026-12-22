@@ -433,6 +433,21 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
 | 6c | Fin de l'étape 6 du cahier des charges : message d'autorisation du micro clair et traduit (anglais, français), délai mesuré (~5 s, accepté, objectif 3 s reporté), **Expo Go suffit** (pas de version de développement pour l'instant) | **terminée, validée sur l'iPad** (12 déc. 2026) : « Réessayer » marche en mode avion, à l'écrit comme à l'oral (la phrase enregistrée est renvoyée sans la redire). Sans réseau pour la voix, l'app lit la réplique avec la voix de l'iPad : c'est le filet de sécurité prévu |
 | 5+ | Abonnement, reste de la feuille de route | à définir |
 
+### ⏰ Rappel à faire à la personne : textes juridiques à compléter
+
+Demandé le 22 déc. 2026 : **prévenir la personne dès qu'un de ces moments arrive** (choix du
+statut, préparation de la bêta, préparation de l'abonnement), et lui dire exactement quoi
+fournir. Textes concernés :
+politique de confidentialité (https://claude.ai/artifact/6ikuENaBTkYM3QyjGHoaii),
+CGU (https://claude.ai/artifact/U1UccwVaHtADdQgHGmcT1n),
+analyse d'impact (https://claude.ai/artifact/UgHSPpjLcsjZD2HnbZm6Mr).
+
+| Moment | Ce que la personne fournit | Ce que Claude remplit |
+|---|---|---|
+| 1. Statut choisi (micro-entreprise ou société) | Nom de l'éditeur (ou de la société), forme, adresse postale (ou domiciliation), SIRET/RCS | Éditeur dans les 3 textes ; droit applicable (CGU art. 15) ; responsable du traitement (analyse d'impact) |
+| 2. Avant la bêta | Nom de domaine acheté ; adresse e-mail de contact ; réponses du juriste | Contact (politique art. 1, 6, 10 ; CGU art. 1, 16) ; pages publiques en ligne et liens (CGU art. 2, 12) ; liens dans l'app (inscription, Réglages) ; tous les [À valider] selon le juriste ; vérification d'Expo comme prestataire ; tableau de validation et dates de mise à jour ; retrait des notes de travail |
+| 3. Avant l'abonnement | Prix et formules choisis ; médiateur de la consommation choisi | Données d'abonnement et facturation (politique art. 2, 5) ; forfait gratuit/payant, abonnement, suppression vs résiliation (CGU art. 5, 11, 13) ; médiateur (CGU art. 15) ; CGV ; révision de l'analyse d'impact |
+
 ### Critères de validation de l'étape 3 (tous vérifiés)
 
 1. Création de compte, puis onboarding complet.
