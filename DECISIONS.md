@@ -437,7 +437,7 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
 
 - Confirmation de l'e-mail à l'inscription (avec le nom de domaine et le service d'envoi d'e-mails).
 - Refuser les adresses jetables ; compter les variantes d'une même adresse Gmail (points, `+…`) comme une seule.
-- Forfait illisible (panne de la base) : **refuser** l'appel (« réessaie dans un instant ») au lieu de le laisser passer, dans `conversation` et `transcribe`. Pas urgent : pannes rares, non provocables.
+- Forfait illisible (bug ou panne du calcul) : **ni tout laisser passer, ni tout refuser** (choix de la personne, 26 déc. 2026). Chaque contrôle réussi enregistre le temps restant et l'heure ; si le calcul échoue, on se fie à ce dernier relevé : il restait du temps → la conversation continue ; forfait épuisé ou aucun relevé → refus (« réessaie dans un instant »). Dans `conversation`, `transcribe` et `speak`. Pas urgent : pannes rares, non provocables.
 - La voix (`speak`) ne vérifie que le plafond quotidien, pas le forfait mensuel : à aligner.
 - Côté personne, dès maintenant : plafond de dépenses mensuel dans les consoles OpenAI et Anthropic.
 - Avec l'abonnement : forfait réservé aux comptes payants ; l'essai gratuit est limité par Apple/Google à une fois par personne.
