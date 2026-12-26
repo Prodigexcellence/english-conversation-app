@@ -433,6 +433,16 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
 | 6c | Fin de l'étape 6 du cahier des charges : message d'autorisation du micro clair et traduit (anglais, français), délai mesuré (~5 s, accepté, objectif 3 s reporté), **Expo Go suffit** (pas de version de développement pour l'instant) | **terminée, validée sur l'iPad** (12 déc. 2026) : « Réessayer » marche en mode avion, à l'écrit comme à l'oral (la phrase enregistrée est renvoyée sans la redire). Sans réseau pour la voix, l'app lit la réplique avec la voix de l'iPad : c'est le filet de sécurité prévu |
 | 5+ | Abonnement, reste de la feuille de route | à définir |
 
+### Avant la bêta : empêcher qu'on fasse travailler les IA à nos frais (décidé le 26 déc. 2026)
+
+- Confirmation de l'e-mail à l'inscription (avec le nom de domaine et le service d'envoi d'e-mails).
+- Refuser les adresses jetables ; compter les variantes d'une même adresse Gmail (points, `+…`) comme une seule.
+- Forfait illisible (panne de la base) : **refuser** l'appel (« réessaie dans un instant ») au lieu de le laisser passer, dans `conversation` et `transcribe`. Pas urgent : pannes rares, non provocables.
+- La voix (`speak`) ne vérifie que le plafond quotidien, pas le forfait mensuel : à aligner.
+- Côté personne, dès maintenant : plafond de dépenses mensuel dans les consoles OpenAI et Anthropic.
+- Avec l'abonnement : forfait réservé aux comptes payants ; l'essai gratuit est limité par Apple/Google à une fois par personne.
+- Pas de blocage par prénom/nom (homonymes, trop facile à contourner).
+
 ### ⏰ Rappel à faire à la personne : textes juridiques à compléter
 
 Demandé le 22 déc. 2026 : **prévenir la personne dès qu'un de ces moments arrive** (choix du
