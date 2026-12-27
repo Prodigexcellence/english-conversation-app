@@ -8,9 +8,9 @@ import { partners } from "@/data/partners";
 import { type Language, LANGUAGE_NAMES, useI18n } from "@/i18n";
 import { exportMyData } from "@/lib/exportData";
 import { fonts, useColors } from "@/theme";
-import { type Level, useProfile } from "@/state/profile";
+import { LEVELS, useProfile } from "@/state/profile";
 
-const LEVELS = (["A1", "A2", "B1", "B2", "C1", "C2"] as Level[]).map((l) => ({ value: l, label: l }));
+const LEVEL_OPTIONS = LEVELS.map((l) => ({ value: l, label: l }));
 
 // Chaque langue affichée dans sa propre langue : ces noms ne se traduisent pas.
 const LANGUAGE_OPTIONS = (Object.keys(LANGUAGE_NAMES) as Language[]).map((code) => ({
@@ -120,7 +120,7 @@ export default function SettingsScreen() {
       <Body muted>{t.settings.aiDisclosure}</Body>
 
       <Label>{t.settings.myLevel}</Label>
-      <Chips options={LEVELS} value={profile.level} onChange={(level) => update({ level, levelSource: "declare" })} />
+      <Chips options={LEVEL_OPTIONS} value={profile.level} onChange={(level) => update({ level, levelSource: "declare" })} />
 
       <Label>{t.settings.voiceSpeed}</Label>
       <Chips

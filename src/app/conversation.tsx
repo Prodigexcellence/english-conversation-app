@@ -36,7 +36,7 @@ import { transcribe } from "@/lib/transcribeApi";
 import { useKeyboardVisible } from "@/lib/useKeyboardVisible";
 import { useRecorder } from "@/lib/useRecorder";
 import { partners } from "@/data/partners";
-import { useProfile } from "@/state/profile";
+import { LEVELS, useProfile } from "@/state/profile";
 import { type Colors, fonts, useColors } from "@/theme";
 
 type Message = { id: number; role: "ai" | "user"; text: string; correction?: Correction | null };
@@ -269,7 +269,8 @@ export default function ConversationScreen() {
   // supabase/functions/conversation) ; il ne reste qu'à finir l'onboarding.
   const onFinishTest = async () => {
     setFinishing(true);
-    const ok = await completeOnboarding();
+    const level = LEVELS.find((l) => l === result?.level);
+    const ok = await completeOnboarding(level ? { level, levelSource: "test" } : {});
     setFinishing(false);
     if (ok) router.replace("/home");
     else setError(t.onboarding.saveError);

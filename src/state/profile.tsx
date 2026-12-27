@@ -9,7 +9,8 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/state/auth";
 
 export type Goal = "travail" | "voyage" | "examen" | "plaisir" | "autre";
-export type Level = "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
+export const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
+export type Level = (typeof LEVELS)[number];
 export type VoiceSpeed = "lente" | "normale" | "rapide";
 export type InputMode = "voix" | "texte";
 
@@ -124,7 +125,10 @@ type Store = {
   // le texte est traduit au moment de l'affichage, dans la langue de l'utilisateur.
   saveError: boolean;
   update: (patch: Partial<Profile>) => void;
-  completeOnboarding: () => Promise<boolean>;
+  // `patch` : ce qui vient d'être décidé à la toute fin (le niveau du test), enregistré
+  // avec le reste. Sans lui, le niveau encore vide sur le téléphone effaçait celui que le
+  // serveur venait d'écrire en fin de test (corrigé le 27 déc. 2026).
+  completeOnboarding: (patch?: Partial<Profile>) => Promise<boolean>;
   reload: () => void;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<boolean>;
@@ -198,9 +202,13 @@ function ProfileStore({ userId, children }: { userId: string | null; children: R
       void save(toRow(patch));
     },
     // Enregistre tout le profil d'un coup, puis ouvre l'accueil.
-    completeOnboarding: async () => {
-      const ok = await save({ ...toRow(profile), onboarded_at: new Date().toISOString() });
-      if (ok) setOnboarded(true);
+    completeOnboarding: async (patch = {}) => {
+      const next = { ...profile, ...patch };
+      const ok = await save({ ...toRow(next), onboarded_at: new Date().toISOString() });
+      if (ok) {
+        setProfile(next);
+        setOnboarded(true);
+      }
       return ok;
     },
     reload: () => {
