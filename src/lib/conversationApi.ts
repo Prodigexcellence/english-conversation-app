@@ -60,8 +60,7 @@ export async function getSessionRecap(sessionId: string): Promise<SessionRecap> 
 
 // `functions.invoke` ne jette pas le corps JSON de l'erreur : il faut aller le lire
 // sur la réponse HTTP qu'il a gardée. Sans réponse HTTP (réseau coupé), on retombe
-// sur un code générique plutôt que de planter. Exportée : `transcribeApi.ts` (étape 4b)
-// appelle une autre fonction serveur, mais ses erreurs se lisent de la même façon.
+// sur un code générique plutôt que de planter.
 export async function errorCode(error: { context?: Response }): Promise<string> {
   try {
     const body = await error.context?.clone().json();
