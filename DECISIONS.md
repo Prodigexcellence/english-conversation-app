@@ -433,6 +433,10 @@ pour comparer Haiku et Sonnet sur la *même* conversation et trancher à l'oreil
 | 6c | Fin de l'étape 6 du cahier des charges : message d'autorisation du micro clair et traduit (anglais, français), délai mesuré (~5 s, accepté, objectif 3 s reporté), **Expo Go suffit** (pas de version de développement pour l'instant) | **terminée, validée sur l'iPad** (12 déc. 2026) : « Réessayer » marche en mode avion, à l'écrit comme à l'oral (la phrase enregistrée est renvoyée sans la redire). Sans réseau pour la voix, l'app lit la réplique avec la voix de l'iPad : c'est le filet de sécurité prévu |
 | 5+ | Abonnement, reste de la feuille de route | à définir |
 
+### Premiers testeurs via Expo Go (27 déc. 2026)
+
+Quelques proches testent l'app avec le QR code (`docs/qr-expo-go.png`, canal `refonte`), sans compte Expo. **Android publié pour la première fois le 27 déc. 2026** (`eas update --platform android`), jamais testé sur un vrai appareil Android : publier désormais les mises à jour pour les deux plateformes. Testeurs prévenus (version de test, IA aux États-Unis, pas d'informations sensibles, 18 ans et plus) ; protections d'avant la bêta pas encore en place.
+
 ### Avant la bêta : empêcher qu'on fasse travailler les IA à nos frais (décidé le 26 déc. 2026)
 
 - Confirmation de l'e-mail à l'inscription (avec le nom de domaine et le service d'envoi d'e-mails).
