@@ -2,7 +2,7 @@
 
 Mosaïque de drapeaux penchés vers la gauche, en rangées droites, coins arrondis, sur fond bleu maya clair `#8FB0FA`.
 Validé le 11 novembre 2026. Drapeaux visibles : Royaume-Uni, Japon, Brésil, France, Allemagne, États-Unis,
-Angola, Chine, Espagne, Italie, Arabie saoudite, Inde.
+Corée du Sud (à la place de l'Angola depuis le 28 déc. 2026), Chine, Espagne, Italie, Arabie saoudite, Inde.
 
 - `logo.svg` : logo arrondi ; `icon.svg` : carré plein pour l'icône d'app.
 - `gen/` : scripts qui produisent tous les formats (iPhone, Android, écran de démarrage, favicon).
