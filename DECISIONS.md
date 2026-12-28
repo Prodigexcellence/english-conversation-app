@@ -456,6 +456,10 @@ politique de confidentialité (https://claude.ai/artifact/6ikuENaBTkYM3QyjGHoaii
 CGU (https://claude.ai/artifact/U1UccwVaHtADdQgHGmcT1n),
 analyse d'impact (https://claude.ai/artifact/UgHSPpjLcsjZD2HnbZm6Mr).
 
+**28 déc. 2026 : statut choisi = micro-entreprise**, sur conseil du juriste ; création en cours
+sur le guichet unique de l'INPI. Moment 1 atteint : quand le SIRET arrive, demander le nom de
+l'éditeur, l'adresse retenue (domicile ou domiciliation) et le SIRET, puis compléter les trois textes.
+
 | Moment | Ce que la personne fournit | Ce que Claude remplit |
 |---|---|---|
 | 1. Statut choisi (micro-entreprise ou société) | Nom de l'éditeur (ou de la société), forme, adresse postale (ou domiciliation), SIRET/RCS | Éditeur dans les 3 textes ; droit applicable (CGU art. 15) ; responsable du traitement (analyse d'impact) |
