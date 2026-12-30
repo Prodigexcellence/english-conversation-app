@@ -457,7 +457,8 @@ CGU (https://claude.ai/artifact/U1UccwVaHtADdQgHGmcT1n),
 analyse d'impact (https://claude.ai/artifact/UgHSPpjLcsjZD2HnbZm6Mr).
 
 **28 déc. 2026 : statut choisi = micro-entreprise**, sur conseil du juriste ; création en cours
-sur le guichet unique de l'INPI. Moment 1 atteint : quand le SIRET arrive, demander le nom de
+sur le guichet unique de l'INPI. **Dossier de création déposé (annoncé le 30 déc. 2026)** : activité
+commerciale (traitement par le greffe), « Autres services d'information », sans versement libératoire. Moment 1 atteint : quand le SIRET arrive, demander le nom de
 l'éditeur, l'adresse retenue (domicile ou domiciliation) et le SIRET, puis compléter les trois textes.
 
 | Moment | Ce que la personne fournit | Ce que Claude remplit |
