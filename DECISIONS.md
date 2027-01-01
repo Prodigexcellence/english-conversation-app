@@ -447,6 +447,14 @@ Quelques proches testent l'app avec le QR code (`docs/qr-expo-go.png`, canal `re
 - Avec l'abonnement : forfait réservé aux comptes payants ; l'essai gratuit est limité par Apple/Google à une fois par personne.
 - Pas de blocage par prénom/nom (homonymes, trop facile à contourner).
 
+### Mode sombre vérifié (1er janv. 2027)
+
+Tous les écrans rendus en mode sombre (Bienvenue, inscription, onboarding, accueil, Réglages,
+mémoire, conversation, bilan) : palette cohérente, rien de codé en dur. Aperçu :
+`docs/apercu-mode-sombre.png`. Corrigé au passage : le conseil « Maintiens le micro… » sous la
+conversation s'affichait en rouge comme une erreur ; il est maintenant gris, le rouge reste
+réservé aux vraies erreurs.
+
 ### Comptes homonymes (1er janv. 2027)
 
 Décision de la personne : **on ne bloque rien** pour l'instant (ni même prénom + nom, ni autre

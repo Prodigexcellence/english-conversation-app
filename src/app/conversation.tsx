@@ -410,7 +410,8 @@ export default function ConversationScreen() {
               </Pressable>
             </View>
           ) : (
-            <Text style={s.hint}>{error || (busy || recording ? "" : t.conversation.hintDefault)}</Text>
+            // Le conseil d'usage reste discret (gris) ; seule une vraie erreur passe en rouge.
+            <Text style={[s.hint, !error && s.hintMuted]}>{error || (busy || recording ? "" : t.conversation.hintDefault)}</Text>
           )}
         </View>
       </KeyboardAvoidingView>
@@ -483,6 +484,7 @@ function makeStyles(c: Colors) {
       backgroundColor: c.primary,
     },
     hint: { fontFamily: fonts.regular, fontSize: 13, color: c.danger, textAlign: "center", paddingTop: 6, paddingBottom: 4, minHeight: 20 },
+    hintMuted: { color: c.textMuted },
     flexShrink: { flexShrink: 1 },
     retryRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingTop: 4 },
     retryButton: { minHeight: 36, justifyContent: "center", paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.aiBubble },
