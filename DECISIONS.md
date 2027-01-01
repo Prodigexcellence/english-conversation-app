@@ -447,6 +447,11 @@ Quelques proches testent l'app avec le QR code (`docs/qr-expo-go.png`, canal `re
 - Avec l'abonnement : forfait réservé aux comptes payants ; l'essai gratuit est limité par Apple/Google à une fois par personne.
 - Pas de blocage par prénom/nom (homonymes, trop facile à contourner).
 
+### Comptes homonymes (1er janv. 2027)
+
+Décision de la personne : **on ne bloque rien** pour l'instant (ni même prénom + nom, ni autre
+restriction que celles déjà prévues avant la bêta).
+
 ### ⏰ Rappel à faire à la personne : textes juridiques à compléter
 
 Demandé le 22 déc. 2026 : **prévenir la personne dès qu'un de ces moments arrive** (choix du
